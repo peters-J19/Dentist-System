@@ -5,5 +5,10 @@ CLAUDE.md
 # Local-only reference screenshots (not part of the app)
 Images-Claude/
 
+original-reference-images/
+
 # Secrets
 .env
+
+# Local-only concept board registry
+concepts/

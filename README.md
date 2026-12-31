@@ -15,10 +15,9 @@ A practice management app I'm designing and building on my own for a friend who 
 ## What it does
 
 - **Login.** Staff sign in through Supabase Auth, and every page redirects to the login screen when there's no active session.
-- **Calendar.** Organizes the practice's appointments in month, week and agenda views.
-- **Patient record (Ficha Clínica).** Search for a patient and manage everything the practice needs in one place: personal and contact details, notes, billing totals and balance, and an odontogram (tooth chart), with changes saved to the database. Age is calculated from the date of birth instead of being stored.
-- **Appointments (Citas).** Schedule appointments and search them by date.
-- **Add patient.** A standalone form for creating patients, which is being merged into the patient record page so adding and editing happen in one place.
+- **Calendar.** Schedule appointments and other events in month, week and agenda views, including repeating ones, with editable categories.
+- **Patient record (Ficha Clínica).** Search for, add, edit and delete patients in one place: personal and contact details and notes, with changes saved to the database, plus billing totals and balance. Age is calculated from the date of birth instead of being stored. The odontogram (tooth chart) is an early demo that doesn't save yet.
+- **Appointments (Citas).** A per-patient appointments page, not built yet.
 
 ## How it's built
 

@@ -1,0 +1,253 @@
+/* Cita details card (CitaPopover.js). --cat is the category color. The
+   estado chips (.cita-estado--*) are shared with the views and the editor. */
+.cita-pop {
+  position: fixed;
+  z-index: 950;
+  overflow: hidden;
+  border: 1px solid #dbe9e3;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 2px 4px rgba(16, 40, 32, 0.08), 0 28px 56px -18px rgba(16, 40, 32, 0.5);
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1f2a26;
+  animation: cita-pop-in 0.16s ease-out;
+}
+
+@keyframes cita-pop-in {
+  from { opacity: 0; translate: 0 -4px; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.cita-pop-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cat) 18%, white);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 16%, white), color-mix(in srgb, var(--cat) 5%, white));
+  box-shadow: inset 4px 0 0 var(--cat);
+}
+
+.cita-pop-cat {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--cat) 80%, black);
+}
+
+.cita-pop-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 1.05rem;
+  color: #4a5a54;
+  cursor: pointer;
+}
+
+.cita-pop-close:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.cita-pop-body {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 12px;
+}
+
+.cita-pop-body h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.cita-pop-body h3.is-cancelled {
+  color: #7b8a85;
+  text-decoration: line-through;
+}
+
+.cita-pop-motivo {
+  margin: -4px 0 0;
+  font-size: 0.95rem;
+  color: #4a5a54;
+}
+
+.cita-pop-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #33443e;
+}
+
+.cita-pop-line > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #8fa9a0;
+}
+
+.cita-pop-line small {
+  color: #7b918a;
+}
+
+.cita-pop-notes span {
+  white-space: pre-wrap;
+}
+
+.cita-pop-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid #bfe8cf;
+  border-radius: 8px;
+  background: #e8f9ef;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1a8f47;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cita-pop-wa:hover {
+  border-color: #25d366;
+  background: #25d366;
+  color: white;
+}
+
+.cita-pop-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f4f9f7;
+}
+
+.cita-pop-hint {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #8a5400;
+}
+
+.cita-pop-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cita-pop-estado-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid #d3e4dd;
+  border-radius: 9px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #33443e;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cita-pop-estado-btn:hover { border-color: #9fcab9; }
+.cita-pop-estado-btn.is-confirmada svg { color: #2b86d1; }
+.cita-pop-estado-btn.is-completada svg { color: #2f9c78; }
+.cita-pop-estado-btn.is-no_asistio svg { color: #c27a14; }
+.cita-pop-estado-btn.is-programada svg { color: #6b7f78; }
+
+.cita-pop-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px 14px;
+  border-top: 1px solid #edf3f0;
+}
+
+.cita-pop-spacer {
+  flex: 1;
+}
+
+.cita-pop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #2a6a55;
+  cursor: pointer;
+}
+
+.cita-pop-link:hover {
+  background: #eef7f3;
+}
+
+.cita-pop-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e4ece8;
+  border-radius: 10px;
+  background: white;
+  font-size: 1rem;
+  color: #6b7f78;
+  cursor: pointer;
+}
+
+.cita-pop-icon-btn.is-danger:hover {
+  border-color: #f0c3c1;
+  background: #fdf0ef;
+  color: #c93a35;
+}
+
+.cita-pop-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #45bb93, #2a8f6d);
+  box-shadow: 0 8px 14px -8px rgba(31, 110, 84, 0.7);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+}
+
+/* ---- Estado chips (shared) ---- */
+.cita-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cita-estado--programada { background: #eef3f1; color: #5b6f68; }
+.cita-estado--confirmada { background: #e3effb; color: #1f62a3; }
+.cita-estado--completada { background: #dcf2e8; color: #1d6e52; }
+.cita-estado--no_asistio { background: #fdf0dc; color: #8a5400; }
+.cita-estado--cancelada { background: #fbe9e8; color: #a8322e; }

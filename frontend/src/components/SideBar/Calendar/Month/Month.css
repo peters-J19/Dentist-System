@@ -1,46 +1,373 @@
-  .month-view {
-    width: 100%;
-    height: 100%;
-  }
-  
-  .calendar-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  
-  .calendar-row {
-    display: flex;
-    gap: 8px;
-  }
-  
-  .calendar-cell {
-    flex: 1;
-    border: 1px solid #ccc;
-    height: 80px;
-    padding: 6px;
-    text-align: right;
-    font-size: 1.25rem;
-    min-height: 153px;
-    background-color: white;
-    overflow: auto;
+/* Month view. Rows share the height (--weeks rows); each day is a simple
+   card: the number row ("HOY" on today, "+N más" when not all citas fit),
+   the cita chips, and a folded corner that opens with a "+" on hover.
+   Colors come from variables per state:
+   - weekdays: white cards; weekends: soft gold cards;
+   - today: coral tint with a coral edge; the date picked in the mini
+     month: blue tint with a blue edge;
+   - past days of the month: the number fades a little;
+   - neighbouring months' days: soft slate cards (greyed gold at
+     weekends), still fully usable. */
+/* The view starts a little below the top bar, so the first row of cards
+   lines up with the top of the side panel's "Hoy" card. */
+.month-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: 16px;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.month-head {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 0 2px 10px;
+}
+
+.month-head span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #4f7d6d;
+}
+
+.month-head span.is-weekend {
+  color: #8a6a2c;
+}
+
+/* The grid has 4px on top so a card lifted on hover never gets clipped. */
+.month-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--weeks), minmax(0, 1fr));
+  gap: 7px 6px;
+  min-height: 0;
+  padding-top: 4px;
+}
+
+/* ---- The day card ---- */
+.month-day {
+  --paper: #ffffff;
+  --edge: rgba(30, 70, 56, 0.12);
+  --num: #1f4a3d;
+  --fold-a: #ffffff;
+  --fold-b: #eef3f1;
+  --fold-c: #cbd9d3;
+  --fold-ink: #2f9c78;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 7px 8px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 1px 2px rgba(16, 40, 32, 0.08),
+    0 8px 16px -10px rgba(16, 40, 32, 0.35);
+  cursor: pointer;
+  transition: translate 0.2s ease, box-shadow 0.2s ease;
+}
+
+.month-day:hover {
+  z-index: 1;
+  translate: 0 -2px;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 2px 4px rgba(16, 40, 32, 0.08),
+    0 14px 22px -12px rgba(16, 40, 32, 0.45);
+}
+
+.month-day.is-weekend {
+  --paper: linear-gradient(180deg, #fefaee 0%, #fbf2dc 100%);
+  --edge: rgba(170, 125, 40, 0.20);
+  --num: #7a5a24;
+  --fold-a: #fdf7e8;
+  --fold-b: #f3e4bf;
+  --fold-c: #dcc286;
+  --fold-ink: #8a6a2c;
+}
+
+/* Neighbouring months' days: soft slate cards; their weekends a greyed
+   gold. */
+.month-day.is-outside {
+  --paper: linear-gradient(180deg, #ebeff2 0%, #e2e7eb 100%);
+  --edge: rgba(50, 65, 80, 0.14);
+  --num: #6a7a87;
+  --fold-a: #f0f3f5;
+  --fold-b: #e0e5e9;
+  --fold-c: #bcc6cd;
+  --fold-ink: #5f707d;
+}
+
+.month-day.is-outside.is-weekend {
+  --paper: linear-gradient(180deg, #f1ede4 0%, #e9e3d6 100%);
+  --edge: rgba(120, 100, 60, 0.16);
+  --num: #85775c;
+  --fold-a: #f4f1ea;
+  --fold-b: #e7e1d3;
+  --fold-c: #cdc3ad;
+  --fold-ink: #7d6f55;
+}
+
+.month-day.is-selected {
+  --paper: linear-gradient(180deg, #f3f8fe 0%, #e9f2fd 100%);
+  --edge: #8dbaea;
+  --num: #1f5f9e;
+  --fold-a: #f1f7fe;
+  --fold-b: #dce9fa;
+  --fold-c: #a6c5ec;
+  --fold-ink: #2f78c4;
+}
+
+.month-day.is-today {
+  --paper: linear-gradient(180deg, #fff5f5 0%, #feeaea 100%);
+  --edge: #ef8f93;
+  --num: #c93f45;
+  --fold-a: #fff4f4;
+  --fold-b: #fbdcdd;
+  --fold-c: #eeaaad;
+  --fold-ink: #d64a50;
+}
+
+.month-day.is-selected,
+.month-day.is-today {
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 1px 2px rgba(16, 40, 32, 0.08),
+    0 8px 16px -10px rgba(16, 40, 32, 0.35);
+}
+
+.month-day.is-selected:hover,
+.month-day.is-today:hover {
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 2px 4px rgba(16, 40, 32, 0.08),
+    0 14px 22px -12px rgba(16, 40, 32, 0.45);
+}
+
+/* Days already past (this month) step back a little. */
+.month-day.is-past:not(.is-outside) .month-day-num {
+  opacity: 0.55;
+}
+
+.month-day.is-past .month-chip {
+  opacity: 0.78;
+}
+
+/* Number row: the number, "HOY" on today, and "+N más". */
+.month-day-top {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding-left: 1px;
+}
+
+.month-day-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  height: 24px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 24px;
+  color: var(--num);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.month-day-num:hover {
+  background: rgba(16, 40, 32, 0.06);
+}
+
+/* "1 Dic": the month name beside the number on neighbouring months' 1st. */
+.month-day-num small {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.month-today-label {
+  flex-shrink: 0;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #d64a50;
+}
+
+.month-more {
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 14px;
+  height: 20px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--num);
+  cursor: pointer;
+}
+
+.month-more:hover {
+  background: #ffffff;
+}
+
+.month-chips {
+  display: grid;
+  gap: 3px;
+  min-height: 0;
+}
+
+/* Folded page corner. At rest a small dog-ear; on hover it peels open and
+   shows the "+" (click anywhere in the day to add a cita). The cut-away
+   triangle matches the mint page behind. */
+.month-day-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  place-items: end start;
+  width: 14px;
+  height: 14px;
+  padding: 0 0 2px 3px;
+  box-sizing: border-box;
+  border-bottom-left-radius: 4px;
+  background:
+    linear-gradient(45deg, var(--fold-a) 0%, var(--fold-b) 38%, var(--fold-c) 49%, transparent 50%),
+    linear-gradient(225deg, #c9f8e7 50%, transparent 50%);
+  box-shadow: -1px 1px 2px rgba(16, 40, 32, 0.12);
+  font-size: 0.7rem;
+  color: var(--fold-ink);
+  transition: width 0.25s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
+  pointer-events: none;
+}
+
+.month-day-fold svg {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.month-day:hover .month-day-fold {
+  width: 30px;
+  height: 30px;
+  box-shadow: -2px 2px 4px rgba(16, 40, 32, 0.18);
+}
+
+.month-day:hover .month-day-fold svg {
+  opacity: 1;
+}
+
+/* ---- Cita chips ---- */
+.month-chip {
+  animation: month-chip-in 0.28s ease-out both;
+  animation-delay: calc(var(--n, 0) * 40ms);
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px 0 7px;
+  border: none;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cat) 10%, white);
+  box-shadow: inset 3px 0 0 var(--cat), 0 1px 1px rgba(16, 40, 32, 0.08);
+  font-family: inherit;
+  font-size: 0.78rem;
+  color: #1f2a26;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.month-chip:hover {
+  background: color-mix(in srgb, var(--cat) 22%, white);
+}
+
+.month-chip.is-allday {
+  background: var(--cat);
+  box-shadow: 0 1px 1px rgba(16, 40, 32, 0.12);
+  color: white;
+  font-weight: 700;
+}
+
+.month-chip-time {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--cat) 75%, black);
+  font-variant-numeric: tabular-nums;
+}
+
+.month-chip-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-chip-done,
+.month-chip-repeat {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--cat) 75%, black);
+}
+
+.month-chip.is-allday .month-chip-repeat,
+.month-chip.is-allday .month-chip-done {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.month-chip.is-completada,
+.month-chip.is-no_asistio {
+  opacity: 0.7;
+}
+
+.month-chip.is-cancelada {
+  opacity: 0.5;
+}
+
+.month-chip.is-cancelada .month-chip-name {
+  text-decoration: line-through;
+}
+
+@keyframes month-chip-in {
+  from { opacity: 0; translate: 0 3px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.month-ghost {
+  display: block;
+  flex-shrink: 0;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .month-chip {
+    animation: none;
   }
 
-  .calendar-header-row {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: #c9f8e7; /* covers date cells scrolling underneath */
+  .month-day {
+    transition: none;
   }
-
-  .calendar-day-of-week {
-    flex: 1;
-    height: 100px;
-    padding: 6px;
-    display: flex;
-    font-family: 'Times New Roman', Times, serif;
-    font-size: 2.3rem;
-    justify-content: center;
-    align-items: center;
-    font-weight: bold;
-  }
+}

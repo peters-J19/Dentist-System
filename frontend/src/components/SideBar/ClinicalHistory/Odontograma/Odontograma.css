@@ -1,0 +1,408 @@
+/* Odontograma section of the Ficha Clinica page: a white card holding the
+   read-only view (chart, findings, observaciones) and, in focus mode, the
+   editor layered over it (tools, chart, Observaciones side panel, Cancelar /
+   Guardar). The two cross-fade. All classes use the odo- prefix because CRA
+   loads every stylesheet globally. */
+.odontograma {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #ddebe5;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 40, 32, 0.06), 0 12px 26px -18px rgba(16, 40, 32, 0.4);
+}
+
+/* ---- Read-only view ---------------------------------------------------- */
+.odo-view {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  transition: opacity 0.25s ease;
+}
+
+.odontograma.is-editing .odo-view {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.odo-view-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.odo-view-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #1f2a26;
+}
+
+.odo-legend-mini {
+  display: flex;
+  gap: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6b7f78;
+}
+
+.odo-legend-mini span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.odo-legend-mini i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.odo-legend-mini .is-red { background: #e5484d; }
+.odo-legend-mini .is-blue { background: #2f6fd6; }
+
+.odo-edit-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #45bb93, #2a8f6d);
+  box-shadow: 0 8px 16px -8px rgba(31, 110, 84, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.08s ease;
+}
+
+.odo-edit-btn:hover { filter: brightness(1.05); }
+.odo-edit-btn:active { transform: translateY(1px); }
+
+.odo-view-chart {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.odo-view-chart .odo-chart {
+  width: 100%;
+  height: 100%;
+}
+
+.odo-findings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.odo-findings > b {
+  margin-right: 4px;
+  font-size: 0.82rem;
+  color: #557268;
+}
+
+.odo-finding {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 6px;
+  border: 1px solid #e1ece7;
+  border-radius: 10px;
+  background: #f5faf8;
+  font-size: 0.86rem;
+  color: #33443e;
+}
+
+.odo-finding--empty {
+  padding-left: 11px;
+  color: #7b918a;
+}
+
+.odo-finding-num {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: white;
+}
+
+.odo-finding-num.is-red { background: #e5484d; }
+.odo-finding-num.is-blue { background: #2f6fd6; }
+
+.odo-obs {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5faf8;
+  font-size: 0.88rem;
+  color: #4a5a54;
+}
+
+.odo-obs span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Tooth chart ------------------------------------------------------- */
+.odo-srf {
+  fill: #ffffff;
+  stroke: #8fa9a0;
+  stroke-width: 0.9;
+  transition: fill 0.15s ease;
+}
+
+.odo-srf.is-caries { fill: #e5484d; }
+.odo-srf.is-rest { fill: #2f6fd6; }
+.is-gone .odo-srf { fill: #eef3f1; }
+
+.odo-chart.is-interactive .odo-srf { cursor: pointer; }
+.odo-chart.is-interactive .odo-srf:hover { fill: #cfeee2; }
+.odo-chart.is-interactive .odo-srf.is-caries:hover { fill: #ef7a7e; }
+.odo-chart.is-interactive .odo-srf.is-rest:hover { fill: #5b8fe2; }
+
+.odo-num {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  fill: #6b7f78;
+  text-anchor: middle;
+}
+
+.odo-mid {
+  stroke: #b9cec6;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.odo-mark {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.odo-mark.is-red { stroke: #e5484d; }
+.odo-mark.is-blue { stroke: #2f6fd6; }
+
+.odo-swatch {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- Editor (focus mode) ----------------------------------------------- */
+.odo-editor-wrap {
+  position: absolute;
+  inset: 0;
+  animation: odo-editor-in 0.3s ease 0.15s both;
+}
+
+@keyframes odo-editor-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.odo-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px 20px;
+  height: 100%;
+  padding: 16px 20px 14px;
+  box-sizing: border-box;
+}
+
+.odo-editor-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.odo-title strong {
+  display: block;
+  font-size: 1.2rem;
+  color: #1f2a26;
+}
+
+.odo-title small {
+  font-size: 0.86rem;
+  color: #6b7f78;
+}
+
+.odo-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eef5f2;
+}
+
+.odo-tabs button {
+  height: 34px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #5d756c;
+  cursor: pointer;
+}
+
+.odo-tabs button[aria-selected="true"] {
+  background: white;
+  color: #1f2a26;
+  box-shadow: 0 1px 3px rgba(16, 40, 32, 0.16);
+}
+
+.odo-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: none;
+  border-radius: 12px;
+  background: #f1f6f4;
+  font-size: 1.2rem;
+  color: #4a5a54;
+  cursor: pointer;
+}
+
+.odo-close:hover { background: #e3eeea; }
+
+.odo-tools {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.odo-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  border: 1.5px solid #dbe8e2;
+  border-radius: 11px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #33443e;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.odo-tool:hover { border-color: #a9d3c3; }
+
+.odo-tool[aria-pressed="true"] {
+  border-color: #2f9c78;
+  background: #e9f7f1;
+  color: #1d5f48;
+  box-shadow: inset 0 0 0 1px #2f9c78;
+}
+
+.odo-editor-chart {
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 8px;
+  border: 1px solid #e3eee9;
+  border-radius: 16px;
+  background: #f7fbf9;
+}
+
+.odo-editor-chart .odo-chart {
+  width: 100%;
+  height: 100%;
+}
+
+.odo-editor-side {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.odo-editor-side label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #557268;
+}
+
+.odo-editor-side textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px;
+  border: 1px solid #d6e6df;
+  border-radius: 12px;
+  outline: none;
+  background: #f7fbf9;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #24302c;
+  resize: none;
+}
+
+.odo-editor-side textarea:focus {
+  border-color: #3aa585;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.16);
+}
+
+.odo-legend {
+  display: grid;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f3f8f6;
+  font-size: 0.84rem;
+  color: #4a5a54;
+}
+
+.odo-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.odo-editor-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.odo-hint {
+  padding-bottom: 12px;
+  font-size: 0.88rem;
+  color: #6b7f78;
+}

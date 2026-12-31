@@ -1,40 +1,85 @@
 // The persistent sidebar nav + layout shell for every page behind the auth
-// guard. It also owns the lightweight patient cache (just id/name/phone),
-// fetched once here and passed down to every nested route through the
-// Outlet context, so pages needing a patient list/search don't each fetch
-// the full patient table themselves.
-import React, { useState, useEffect } from 'react';
+// guard. It also owns state that has to outlive any single page, passed down
+// to every nested route through the Outlet context:
+// - the lightweight patient cache (just id/name/phone), fetched once here so
+//   pages needing a patient list/search don't each fetch the whole table;
+// - the Ficha Clinica session (loaded patient + unsaved edits), so leaving
+//   that page and coming back doesn't lose anything.
+import React, { useState, useEffect, useCallback } from 'react';
 import { NavLink, useNavigate, Outlet } from 'react-router-dom';
 import { AiOutlineSetting } from 'react-icons/ai';
-import { FaUserPlus, FaNotesMedical } from 'react-icons/fa';
+import { FaNotesMedical } from 'react-icons/fa';
 import { LuCalendarDays, LuCalendarClock, LuArrowRightToLine, LuArrowLeftToLine } from 'react-icons/lu';
 import './SideBar.css';
 import logo from '../../assets/dentist-logo-inv.png';
+import { EMPTY_FICHA_SESSION, isFichaDirty } from './ClinicalHistory/fichaSession';
+
+// Keeps the cache in the same name order the backend returns it in, so
+// patients added or renamed later still show up alphabetically in search.
+function sortPatients(patients) {
+  return [...patients].sort(
+    (a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }) ||
+      (a.apellidos || '').localeCompare(b.apellidos || '', 'es', { sensitivity: 'base' })
+  );
+}
 
 function SideBar() {
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
 
-  // New: patient cache state
   const [patientCache, setPatientCache] = useState([]);
+  const [fichaSession, setFichaSession] = useState(EMPTY_FICHA_SESSION);
 
-  // New: fetch patient cache on mount
+  // While the Ficha has unsaved edits, a refresh or tab close triggers the
+  // browser's own "leave site?" warning. Its wording can't be customized,
+  // and in-app navigation doesn't need it since the session is kept here.
+  const fichaDirty = isFichaDirty(fichaSession);
   useEffect(() => {
-    async function fetchPatientCache() {
-      try {
-        const res = await fetch('http://localhost:5000/patients/minimal'); // Adjust your backend URL accordingly
-        if (!res.ok) throw new Error('Failed to fetch patient cache');
-        const data = await res.json();
-        setPatientCache(data);
-      } catch (error) {
-        console.error('Error fetching patient cache:', error);
-      }
+    if (!fichaDirty) return undefined;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [fichaDirty]);
+
+  // 'loading' | 'ready' | 'error'. Pages need to tell "no patient matches"
+  // apart from "the list never loaded", or a failed load would look like an
+  // empty clinic and invite re-adding patients who already exist.
+  const [patientCacheStatus, setPatientCacheStatus] = useState('loading');
+
+  const loadPatientCache = useCallback(async () => {
+    setPatientCacheStatus('loading');
+    try {
+      const res = await fetch('http://localhost:5000/patients/minimal');
+      if (!res.ok) throw new Error(`Failed to fetch patient cache (HTTP ${res.status})`);
+      const data = await res.json();
+      setPatientCache(data);
+      setPatientCacheStatus('ready');
+    } catch (error) {
+      console.error('Error fetching patient cache:', error);
+      setPatientCacheStatus('error');
     }
-    fetchPatientCache();
   }, []);
 
+  useEffect(() => {
+    loadPatientCache();
+  }, [loadPatientCache]);
+
   function addPatientToCache(newPatient) {
-  setPatientCache(prev => [...prev, newPatient]);
+    setPatientCache((prev) => sortPatients([...prev, newPatient]));
+  }
+
+  function updatePatientInCache(updatedPatient) {
+    setPatientCache((prev) =>
+      sortPatients(prev.map((p) => (p.id_pac === updatedPatient.id_pac ? updatedPatient : p)))
+    );
+  }
+
+  function removePatientFromCache(idPac) {
+    setPatientCache((prev) => prev.filter((p) => p.id_pac !== idPac));
   }
 
   const handleLogoClick = () => {
@@ -83,14 +128,6 @@ function SideBar() {
             )}
           </NavLink>
 
-          <NavLink to="/AddPatient">
-            {({ isActive }) => (
-              <div className={`icon-wrapper ${expanded ? 'expanded' : ''}`}>
-                <FaUserPlus className={`icon-small ${isActive ? 'active' : ''} ${expanded ? 'expanded' : ''}`} />
-                {expanded && <span className="icon-label">Añadir Paciente</span>}
-              </div>
-            )}
-          </NavLink>
         </div>
 
         <div className="nav-bottom">
@@ -110,9 +147,20 @@ function SideBar() {
         </div>
       </div>
 
-      {/* Pass patientCache via Outlet context */}
       <div className={`sidebar-content ${expanded ? 'expanded' : ''}`}>
-        <Outlet context={{ expanded, patientCache, addPatientToCache }} />
+        <Outlet
+          context={{
+            expanded,
+            patientCache,
+            patientCacheStatus,
+            reloadPatientCache: loadPatientCache,
+            addPatientToCache,
+            updatePatientInCache,
+            removePatientFromCache,
+            fichaSession,
+            setFichaSession,
+          }}
+        />
       </div>
     </div>
   );

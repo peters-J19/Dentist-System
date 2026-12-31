@@ -1,0 +1,887 @@
+/* Cita editor pop-up (CitaEditor.js). Below ConfirmDialog (z 1000) so a
+   delete confirmation can open on top of it. */
+.cita-ed-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(14, 38, 30, 0.42);
+  backdrop-filter: blur(2px);
+  animation: cita-ed-fade 0.2s ease-out;
+}
+
+@keyframes cita-ed-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cita-ed {
+  display: flex;
+  flex-direction: column;
+  width: 640px;
+  max-width: 100%;
+  max-height: calc(100vh - 40px);
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1f2a26;
+  animation: cita-ed-rise 0.25s cubic-bezier(0.3, 0.9, 0.2, 1);
+}
+
+@keyframes cita-ed-rise {
+  from { opacity: 0; translate: 0 14px; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.cita-ed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 18px 20px 14px 24px;
+  border-bottom: 1px solid #edf3f0;
+}
+
+.cita-ed-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.cita-ed-kind {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eef5f2;
+}
+
+.cita-ed-kind button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #5d756c;
+  cursor: pointer;
+}
+
+.cita-ed-kind button[aria-checked="true"] {
+  background: white;
+  color: #1f2a26;
+  box-shadow: 0 1px 3px rgba(16, 40, 32, 0.16);
+}
+
+.cita-ed-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  border: none;
+  border-radius: 11px;
+  background: #f1f6f4;
+  font-size: 1.15rem;
+  color: #4a5a54;
+  cursor: pointer;
+}
+
+.cita-ed-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 24px 8px;
+  overflow-y: auto;
+}
+
+.cita-ed-field {
+  display: grid;
+  gap: 7px;
+}
+
+.cita-ed-field > label,
+.cita-ed-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #557268;
+}
+
+.cita-ed-field.is-missing > label {
+  color: #c9302c;
+}
+
+.cita-ed-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6e6df;
+  border-radius: 11px;
+  outline: none;
+  background: #f6faf8;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 0.98rem;
+  color: #1f2a26;
+  resize: vertical;
+}
+
+.cita-ed-input:focus {
+  border-color: #3aa585;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.16);
+}
+
+.cita-ed-field.is-missing .cita-ed-input,
+.cita-ed-field.is-missing .cita-ed-search {
+  border-color: #d9534f;
+  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.14);
+}
+
+/* Patient search + results */
+.cita-ed-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #d6e6df;
+  border-radius: 12px;
+  background: #f6faf8;
+  color: #6aa88f;
+}
+
+.cita-ed-search:focus-within {
+  border-color: #3aa585;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.16);
+}
+
+.cita-ed-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  color: #1f2a26;
+}
+
+.cita-ed-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #dbe9e3;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 18px 36px -14px rgba(16, 40, 32, 0.45);
+}
+
+.cita-ed-results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cita-ed-results button:hover {
+  background: #ecf7f2;
+}
+
+.cita-ed-results-note {
+  margin: 0;
+  padding: 10px;
+  font-size: 0.88rem;
+  color: #6b7f78;
+}
+
+.cita-ed-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pc) 65%, white), var(--pc) 60%, color-mix(in srgb, var(--pc) 75%, black));
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: white;
+}
+
+.cita-ed-patient-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.cita-ed-patient-who strong {
+  overflow: hidden;
+  font-size: 0.98rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1f2a26;
+}
+
+.cita-ed-patient-who small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: #6b7f78;
+}
+
+.cita-ed-patient {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--pc) 30%, white);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pc) 7%, white);
+}
+
+.cita-ed-patient .cita-ed-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 0.9rem;
+}
+
+.cita-ed-patient button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #cfe2da;
+  border-radius: 10px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #2a6a55;
+  cursor: pointer;
+}
+
+/* Category chips */
+/* One row only (CategoryChips.js shows what fits, the rest behind "+N"). */
+.cita-ed-cats-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.cita-ed-cats {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cita-ed-cats button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.cita-ed-cats-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.cita-ed-cats .cita-ed-cats-more {
+  padding: 0 12px;
+  border-style: dashed;
+  border-color: #b9dccd;
+  font-weight: 700;
+  color: #2a6a55;
+}
+
+.cita-ed-cats .cita-ed-cats-more:hover,
+.cita-ed-cats .cita-ed-cats-more.is-open {
+  border-style: solid;
+  border-color: #3aa585;
+  background: #ecf7f2;
+}
+
+.cita-ed-cats-list {
+  position: fixed;
+  z-index: 920;
+  display: grid;
+  gap: 2px;
+  width: 230px;
+  max-height: 260px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid #dbe9e3;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 20px 40px -14px rgba(16, 40, 32, 0.45);
+  animation: cita-ed-fade 0.15s ease-out;
+}
+
+.cita-ed-cats-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #24302c;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cita-ed-cats-list button:hover,
+.cita-ed-cats-list button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--cat) 10%, white);
+}
+
+.cita-ed-cats-list button i {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: var(--cat);
+}
+
+.cita-ed-cats-list button span {
+  flex: 1;
+}
+
+.cita-ed-cats-list button svg {
+  color: #2f9c78;
+}
+
+.cita-ed-cats button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border: 1.5px solid #dfeae5;
+  border-radius: 11px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #33443e;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cita-ed-cats button i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--cat);
+}
+
+.cita-ed-cats button:hover {
+  border-color: color-mix(in srgb, var(--cat) 45%, white);
+}
+
+.cita-ed-cats button[aria-checked="true"] {
+  border-color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 10%, white);
+  box-shadow: inset 0 0 0 1px var(--cat);
+  color: color-mix(in srgb, var(--cat) 70%, black);
+}
+
+/* When: date / time / all-day, then durations */
+.cita-ed-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cita-ed-date {
+  position: relative;
+}
+
+.cita-ed-date > button,
+.cita-ed-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d6e6df;
+  border-radius: 11px;
+  background: #f6faf8;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #1f2a26;
+  cursor: pointer;
+}
+
+.cita-ed-date > button svg,
+.cita-ed-time svg {
+  color: #3f927a;
+}
+
+.cita-ed-date > button.is-open,
+.cita-ed-date > button:hover,
+.cita-ed-time:hover,
+.cita-ed-time:focus-within {
+  border-color: #3aa585;
+  background: white;
+}
+
+.cita-ed-time select {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #1f2a26;
+  cursor: pointer;
+}
+
+.cita-ed-date-pop {
+  position: fixed;
+  z-index: 910;
+  width: 290px;
+  padding: 12px;
+  border: 1px solid #dbe9e3;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 20px 40px -14px rgba(16, 40, 32, 0.45);
+}
+
+.cita-ed-allday,
+.cal-switch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #33443e;
+  cursor: pointer;
+}
+
+.cita-ed-allday-track,
+.cal-switch-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cfdcd7;
+  transition: background-color 0.2s ease;
+}
+
+.cita-ed-allday-track span,
+.cal-switch-track span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: translate 0.2s ease;
+}
+
+.cita-ed-allday.is-on .cita-ed-allday-track,
+.cal-switch.is-on .cal-switch-track {
+  background: #2f9c78;
+}
+
+.cita-ed-allday.is-on .cita-ed-allday-track span,
+.cal-switch.is-on .cal-switch-track span {
+  translate: 16px 0;
+}
+
+.cita-ed-durations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cita-ed-durations > span:first-child {
+  margin-right: 4px;
+  font-size: 0.84rem;
+  color: #6b7f78;
+}
+
+.cita-ed-durations button {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid #dbe8e2;
+  border-radius: 9px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #33443e;
+  cursor: pointer;
+}
+
+.cita-ed-durations button[aria-pressed="true"] {
+  border-color: #2f9c78;
+  background: #e9f7f1;
+  color: #1d5f48;
+  box-shadow: inset 0 0 0 1px #2f9c78;
+}
+
+.cita-ed-duration-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.cita-ed-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.cita-ed-custom label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.88rem;
+  color: #4a5a54;
+}
+
+.cita-ed-custom input {
+  width: 58px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #d6e6df;
+  border-radius: 9px;
+  outline: none;
+  background: #f6faf8;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  color: #1f2a26;
+}
+
+.cita-ed-custom input:focus {
+  border-color: #3aa585;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.16);
+}
+
+.cita-ed-custom label.is-invalid {
+  color: #c9302c;
+  font-weight: 700;
+}
+
+.cita-ed-custom label.is-invalid input,
+.cita-ed-custom label.is-invalid input:focus {
+  border-color: #d9534f;
+  background: #fff5f5;
+  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.16);
+  color: #a8322e;
+}
+
+
+.cita-ed-ends {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: #4a5a54;
+}
+
+.cita-ed-ends select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #d6e6df;
+  border-radius: 9px;
+  outline: none;
+  background: #f6faf8;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1f2a26;
+  cursor: pointer;
+}
+
+.cita-ed-ends select:hover,
+.cita-ed-ends select:focus {
+  border-color: #3aa585;
+  background: white;
+}
+
+/* Repeat */
+.cita-ed-repeat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cita-ed-repeat button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1.5px solid #dfeae5;
+  border-radius: 10px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #33443e;
+  cursor: pointer;
+}
+
+.cita-ed-repeat button svg {
+  color: #3f927a;
+}
+
+.cita-ed-repeat button[aria-checked="true"] {
+  border-color: #2f9c78;
+  background: #e9f7f1;
+  color: #1d5f48;
+  box-shadow: inset 0 0 0 1px #2f9c78;
+}
+
+.cita-ed-weekdays,
+.cita-ed-until {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cita-ed-weekdays > span,
+.cita-ed-until > span {
+  min-width: 64px;
+  font-size: 0.86rem;
+  color: #6b7f78;
+}
+
+.cita-ed-weekdays button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid #dfeae5;
+  border-radius: 50%;
+  background: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #4a5a54;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.cita-ed-weekdays button:hover {
+  border-color: #9fcab9;
+}
+
+.cita-ed-weekdays button[aria-pressed="true"] {
+  border-color: #2a8f6d;
+  background: linear-gradient(180deg, #45bb93, #2a8f6d);
+  color: white;
+}
+
+.cita-ed-weekdays button.is-own {
+  cursor: default;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.22);
+}
+
+.cita-ed-until > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d6e6df;
+  border-radius: 10px;
+  background: #f6faf8;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #1f2a26;
+  cursor: pointer;
+}
+
+.cita-ed-until > button svg {
+  color: #3f927a;
+}
+
+.cita-ed-until > button:hover,
+.cita-ed-until > button.is-open {
+  border-color: #3aa585;
+  background: white;
+}
+
+.cita-ed-preview {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f1f8f5;
+  font-size: 0.88rem;
+  color: #1f5f48;
+}
+
+.cita-ed-preview.is-bad {
+  background: #fdf0ef;
+  color: #a8322e;
+}
+
+.cita-ed-preview-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cita-ed-preview-dates i {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: white;
+  font-size: 0.78rem;
+  font-style: normal;
+  font-weight: 600;
+  color: #33443e;
+  box-shadow: inset 0 0 0 1px #d6e9e0;
+}
+
+.cita-ed-preview-dates i.is-more {
+  background: none;
+  box-shadow: none;
+  color: #6b7f78;
+}
+
+/* Estado options */
+.cita-ed-estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cita-ed-estados button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid #dfeae5;
+  border-radius: 999px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #4a5a54;
+  cursor: pointer;
+}
+
+.cita-ed-estados button[aria-checked="true"].is-programada { border-color: #8aa59b; background: #eef3f1; color: #3e524b; }
+.cita-ed-estados button[aria-checked="true"].is-confirmada { border-color: #2b86d1; background: #e3effb; color: #1f62a3; }
+.cita-ed-estados button[aria-checked="true"].is-completada { border-color: #2f9c78; background: #dcf2e8; color: #1d6e52; }
+.cita-ed-estados button[aria-checked="true"].is-no_asistio { border-color: #d9822b; background: #fdf0dc; color: #8a5400; }
+.cita-ed-estados button[aria-checked="true"].is-cancelada { border-color: #d9534f; background: #fbe9e8; color: #a8322e; }
+
+/* Warnings and errors */
+.cita-ed-clash,
+.cita-ed-error {
+  display: flex;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+
+.cita-ed-clash {
+  border: 1px solid #f3d29a;
+  background: #fff7e8;
+  color: #6b4300;
+}
+
+.cita-ed-error {
+  border: 1px solid #f0c3c1;
+  background: #fdf0ef;
+  color: #a8322e;
+}
+
+.cita-ed-clash > svg,
+.cita-ed-error > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 1.05rem;
+}
+
+.cita-ed-clash > div,
+.cita-ed-error > div {
+  display: grid;
+  gap: 2px;
+}
+
+.cita-ed-clash small,
+.cita-ed-error small {
+  opacity: 0.85;
+}
+
+.cita-ed-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 4px 20px 18px 24px;
+}
+
+.cita-ed-delete {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 46px;
+  margin-right: auto;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #a8322e;
+  cursor: pointer;
+}
+
+.cita-ed-delete:hover {
+  border-color: #f0c3c1;
+  background: #fdf0ef;
+}

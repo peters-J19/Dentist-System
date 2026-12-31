@@ -9,7 +9,6 @@ import AuthPage from './components/AuthPage/AuthPage';
 import RequireAuth from './components/RequireAuth/RequireAuth';
 import SideBar from './components/SideBar/SideBar';
 import Settings from './components/SideBar/Settings/Settings';
-import AddPatient from './components/SideBar/AddPatient/AddPatient';
 import Appointments from './components/SideBar/Appointments/Appointments';
 import ClinicalHistory from './components/SideBar/ClinicalHistory/ClinicalHistory';
 import Calendar from './components/SideBar/Calendar/Calendar';
@@ -30,7 +29,6 @@ function App() {
             <Route path="ClinicalHistory" element={<ClinicalHistory />} />
             {/* Calendar is its own nested layout too, with its own <Outlet>. */}
             <Route path="Appointments" element={<Appointments />} />
-            <Route path="AddPatient" element={<AddPatient />} />
             <Route path="/*" element={<Calendar />}>
               <Route path="Week" element={<Week />} />
               <Route path="Month" element={<Month />} />

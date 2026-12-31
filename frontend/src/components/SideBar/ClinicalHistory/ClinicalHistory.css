@@ -1,11 +1,12 @@
-/* Page-level layout skeleton for the Ficha Clinica page (component/directory
-   named ClinicalHistory; UI label stays "Ficha Clinica". Rows share the page's full height by flex-grow
-   weight, not fixed pixels, so they rescale with viewport size and sidebar
-   expand/collapse. .odontograma is still a placeholder (the interactive
-   drawing is separate work), but is now styled like the
-   page's other containers rather than marked with an outline;
-   .placeholder-label is its centered placeholder text. */
+/* Ficha Clinica page styles (component/directory named ClinicalHistory; UI
+   label stays "Ficha Clinica"). The top row (status tag, lens search,
+   Eliminar coupon) and the main area below it share the page's height by
+   flex-grow weight, so they rescale with the viewport and sidebar. The main
+   area is the patient profile column + the odontograma (its own styles are
+   in Odontograma/Odontograma.css); this file also covers Cancelar/Guardar
+   (FichaActions) and the short confirmation toast. */
 .ClinicalHistory {
+  position: relative;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -15,437 +16,1687 @@
   background-color: #c9f8e7;
 }
 
-.placeholder-label {
-  margin: 0;
-  font-size: 1rem;
-  color: #444;
-}
-
+/* Named size container so the unsaved chip can shrink to just its dot when
+   the row is too narrow (see the @container rule by .ficha-unsaved-chip).
+   Stacked above the main area so search panels and Eliminar's falling
+   shards draw over the cards below. */
 .search-bar-container {
-  flex: 4;
+  flex: 6.6;
   position: relative;
+  z-index: 2;
+  container: ficha-top / inline-size;
 }
 
-.search-bar-container .search-bar {
+/* ---- Patient search ----------------------------------------------------
+   Shaped like a magnifying glass: a round glass lens with a short handle,
+   overlapping the left end of the bar. The lens is taller than the row and
+   pokes into the page's top padding and the gap below instead of making the
+   row taller, so nothing else on the page moves. With a patient open
+   (.ficha-search--card) the lens shows their initials in their avatar color
+   and the bar is their card; while searching, the lens fills teal. */
+.ficha-search {
   position: absolute;
   left: 50%;
   top: 0;
   transform: translateX(-50%);
-  width: 50%;
+  width: 44%;
   height: 100%;
+  z-index: 20;
+  --lens-rim: #2f9c78;
 }
 
-.search-bar-container .search-bar input {
-  width: 100%;
-  height: 100%;
-  padding: 8px 12px;
-  font-size: 1.2rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  box-sizing: border-box;
+.ficha-search--card {
+  --lens-rim: var(--patient-color, #2f9c78);
 }
 
-.delete-patient-btn {
-  position: absolute;
-  top: 0;
-  right: 1%;
-  height: 100%;
+.ficha-search-field {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 20px;
-  font-size: 1rem;
-  font-weight: 600;
-  border: none;
-  border-radius: 6px;
+  align-items: stretch;
+  height: 100%;
+}
+
+.ficha-lens {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  height: calc(100% + 8px);
+  aspect-ratio: 1;
+  margin: -4px -22px -4px 0;
   cursor: pointer;
-  background-color: #d9534f;
-  color: white;
+}
+
+.ficha-lens-glass {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--lens-rim);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f3fbf8 38%, #d3efe4 100%);
+  box-shadow: 0 5px 12px -5px rgba(16, 40, 32, 0.45), inset 0 -3px 6px rgba(47, 156, 120, 0.2);
   box-sizing: border-box;
+  color: #2f9c78;
+  font-size: 1.1rem;
+  transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Glare: a thin arc hugging the upper-left rim plus a small sparkle, kept
+   clear of the icon and the initials. */
+.ficha-lens-glass::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 3;
+  border: 2.5px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  transform: rotate(-42deg);
+  -webkit-mask: linear-gradient(90deg, transparent 8%, #000 30%, #000 70%, transparent 92%);
+          mask: linear-gradient(90deg, transparent 8%, #000 30%, #000 70%, transparent 92%);
+  pointer-events: none;
+}
+
+.ficha-lens-glass::after {
+  content: "";
+  position: absolute;
+  top: 22%;
+  left: 13%;
+  z-index: 3;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  pointer-events: none;
+}
+
+.ficha-lens-icon {
+  transition: transform 0.35s ease, opacity 0.25s ease;
+}
+
+/* The magnifier's handle, angled down and left. */
+.ficha-lens-handle {
+  position: absolute;
+  z-index: -1;
+  left: -5px;
+  bottom: 1px;
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--lens-rim);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.15));
+  box-shadow: 0 2px 4px rgba(16, 40, 32, 0.3);
+  transform: rotate(-45deg);
   transition: background-color 0.3s ease;
 }
 
-.delete-patient-btn:hover {
-  background-color: #b52b27;
-}
-
-.search-dropdown {
+.ficha-lens-avatar {
   position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  background: white;
-  border: 1px solid #ccc;
-  border-top: none;
-  max-height: 200px;
-  overflow-y: auto;
-  z-index: 10;
-  border-radius: 0 0 6px 6px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--patient-color, #3aa585) 70%, white),
+    var(--patient-color, #3aa585) 60%,
+    color-mix(in srgb, var(--patient-color, #3aa585) 75%, black)
+  );
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: white;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-.search-dropdown li {
-  display: flex;
-  align-items: center;
-  padding: 10px 15px;
-  cursor: pointer;
-  font-size: 1rem;
-  color: #333;
-  border-bottom: 1px solid #eee;
-  gap: 30px; /* fixed space between the items */
+.ficha-search--card .ficha-lens-avatar {
+  opacity: 1;
+  transform: scale(1);
 }
 
-.search-dropdown li:last-child {
-  border-bottom: none;
+.ficha-search--card .ficha-lens-icon {
+  opacity: 0;
 }
 
-.search-dropdown li:hover {
-  background-color: #57C6A1;
+.ficha-search:not(.ficha-search--card):focus-within .ficha-lens-glass {
+  background: radial-gradient(circle at 32% 26%, #6fd8b4 0%, #37ad86 55%, #26876a 100%);
   color: white;
 }
 
-.search-dropdown li span {
+.ficha-search:not(.ficha-search--card):focus-within .ficha-lens-icon {
+  transform: rotate(-16deg) scale(1.05);
+}
+
+.ficha-search-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 5px 0 31px;
+  border: 1px solid #d3e4dd;
+  border-left: none;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f6fbf9 100%);
+  box-shadow: 0 1px 2px rgba(16, 40, 32, 0.08), 0 8px 18px -10px rgba(16, 40, 32, 0.35);
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ficha-search-field:hover .ficha-search-body {
+  border-color: #b6d4c8;
+}
+
+.ficha-search:not(.ficha-search--card):focus-within .ficha-search-body {
+  border-color: #3aa585;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.14), 0 10px 22px -10px rgba(16, 40, 32, 0.35);
+}
+
+.ficha-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1.05rem;
+  color: #24302c;
+}
+
+.ficha-search-input::placeholder {
+  color: #7b918a;
+}
+
+.ficha-search-trailing {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.ficha-search-status {
+  flex-shrink: 0;
+  margin-right: 4px;
+  font-size: 1.15rem;
+}
+
+.ficha-search-status--loading,
+.ficha-search-spin {
+  color: #3aa585;
+  animation: ficha-search-rotate 0.8s linear infinite;
+}
+
+.ficha-search-status--error {
+  color: #d9534f;
+}
+
+.ficha-search-clear,
+.ficha-search-close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #7d8c86;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ficha-search-clear:hover,
+.ficha-search-close:hover {
+  background: #eef3f1;
+  color: #2f3b37;
+}
+
+/* The open patient's card: name and phones, "Cambiar paciente", and a
+   small ✕ that closes the file ("Cerrar ficha"). */
+.ficha-search-card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+}
+
+.ficha-search-card-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ficha-search-card-who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 1rem;
+  color: #1f2a26;
+}
+
+.ficha-search-card-who small {
+  display: flex;
+  gap: 14px;
+  margin-top: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: #6b7b75;
+}
+
+.ficha-search-card-who small span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ficha-search-card-who small svg {
+  flex-shrink: 0;
+  color: #93a39d;
+}
+
+.ficha-search-change {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: calc(100% - 8px);
+  padding: 0 13px;
+  border: 1px solid #cfe2da;
+  border-radius: 999px;
+  background: #f3faf7;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #2a6a55;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ficha-search-change:hover {
+  border-color: #3aa585;
+  background: #e6f5ef;
+}
+
+@keyframes ficha-search-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* Panel shown after "Cambiar paciente" before anything is typed: a hint,
+   plus the "Paciente nuevo" option to start a blank file. */
+.ficha-search-idle {
+  padding: 12px 8px 8px;
+}
+
+.ficha-search-idle-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 8px;
+  font-size: 0.9rem;
+  color: #6b7b75;
+}
+
+.ficha-search-idle-hint svg {
+  flex-shrink: 0;
+  color: #3aa585;
+}
+
+.ficha-search-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-top: 1px solid #edf3f0;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.ficha-search-new:hover {
+  background: #ecf7f2;
+}
+
+.ficha-search-new-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px dashed #3aa585;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: #2f9c78;
+}
+
+.ficha-search-new-text {
+  display: grid;
+  min-width: 0;
+}
+
+.ficha-search-new-text strong {
+  font-size: 0.98rem;
+  color: #1f2a26;
+}
+
+.ficha-search-new-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  color: #6b7b75;
+}
+
+/* Floating card below the field: results list, or an empty/loading/error
+   state. */
+.ficha-search-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  border: 1px solid #e1ebe7;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 36px -8px rgba(16, 40, 32, 0.24), 0 4px 10px -4px rgba(16, 40, 32, 0.1);
+  animation: ficha-search-panel-in 0.14s ease-out;
+}
+
+@keyframes ficha-search-panel-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ficha-search-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7d8c86;
+}
+
+.ficha-search-results {
+  max-height: 300px;
+  margin: 0;
+  padding: 4px 6px 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ficha-search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.ficha-search-result.is-active {
+  background: #ecf7f2;
+}
+
+.ficha-search-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.ficha-search-result-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ficha-search-result-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #24302c;
+}
+
+.ficha-search-result-meta {
+  display: flex;
+  gap: 14px;
+  font-size: 0.85rem;
+  color: #6b7b75;
+}
+
+.ficha-search-result-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ficha-search-result-meta svg {
+  flex-shrink: 0;
+  color: #93a39d;
+}
+
+.ficha-search-result mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: rgba(58, 165, 133, 0.22);
+  color: inherit;
+}
+
+.ficha-search-open-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e3f5ee;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1f8c68;
+}
+
+/* "Enter" hint arrow, only visible on the highlighted row. */
+.ficha-search-enter {
+  flex-shrink: 0;
+  font-size: 1rem;
+  color: #3aa585;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.ficha-search-result.is-active .ficha-search-enter {
+  opacity: 1;
+}
+
+.ficha-search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 24px 24px;
+  text-align: center;
+}
+
+.ficha-search-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: #eaf6f1;
+  font-size: 1.35rem;
+  color: #3aa585;
+}
+
+.ficha-search-empty--error .ficha-search-empty-icon {
+  background: #fdecec;
+  color: #d9534f;
+}
+
+.ficha-search-empty-title {
+  max-width: 100%;
+  margin: 0 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #24302c;
+}
+
+.ficha-search-empty-text {
+  max-width: 360px;
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #6b7b75;
+}
+
+.ficha-search-add-btn,
+.ficha-search-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.ficha-search-add-btn span,
+.ficha-search-retry-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ficha-search-add-btn svg,
+.ficha-search-retry-btn svg {
+  flex-shrink: 0;
+  font-size: 1.1rem;
+}
+
+.ficha-search-add-btn {
+  border: none;
+  background: linear-gradient(180deg, #46ba94 0%, #2f9c78 100%);
+  color: white;
+  box-shadow: 0 2px 6px rgba(47, 156, 120, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.ficha-search-add-btn:hover {
+  box-shadow: 0 6px 14px rgba(47, 156, 120, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+.ficha-search-retry-btn {
+  border: 1.5px solid #cbd8d3;
+  background: white;
+  color: #3b4a45;
+}
+
+.ficha-search-retry-btn:hover {
+  background: #f4f8f6;
+}
+
+/* ---- Eliminar paciente: cut-out coupon ---------------------------------
+   Trash stub and label are two pieces whose facing edges are parallel
+   zig-zags (clip-path), so a thin zig-zag "cut line" of page shows between
+   them; the label has a faint diagonal security-paper pattern. A small pair
+   of scissors sits at the top of the cut line: on hover it travels down the
+   line, and it stays down while the confirmation is open (.is-armed). Once a
+   delete is confirmed (.is-breaking) the scissors cut back up the line and
+   the coupon dissolves outward from the cut into small drifting pieces
+   (copies of the coupon clipped to tiles); then the empty-state coupon
+   fades back in (.is-returning). The
+   drop-shadows sit on the button itself because clip-path would cut off the
+   pieces' own. With no patient loaded the coupon is slightly faded. */
+.ficha-delete {
+  position: absolute;
+  top: 50%;
+  right: 1%;
+  height: calc(100% - 10px);
+  translate: 0 -50%;
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 2px rgba(120, 25, 22, 0.25)) drop-shadow(0 6px 10px rgba(201, 58, 53, 0.3));
+  transition: filter 0.25s ease, opacity 0.2s ease, transform 0.1s ease;
+}
+
+/* Hover and press feedback only when there's a patient to delete
+   (.is-idle = no patient open). */
+.ficha-delete:not(.is-idle):hover:not(:disabled) {
+  filter: drop-shadow(0 2px 2px rgba(120, 25, 22, 0.3)) drop-shadow(0 10px 16px rgba(201, 58, 53, 0.45));
+}
+
+.ficha-delete:not(.is-idle):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ficha-delete-stub {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  padding-right: 6px;
+  border-radius: 9px 0 0 9px;
+  background: linear-gradient(180deg, #d24a44, #b02f2a);
+  font-size: 1.05rem;
+  color: white;
+  clip-path: polygon(0 0, 44px 0, 50px 8.33%, 44px 16.67%, 50px 25%, 44px 33.33%, 50px 41.67%, 44px 50%, 50px 58.33%, 44px 66.67%, 50px 75%, 44px 83.33%, 50px 91.67%, 44px 100%, 0 100%);
+  transform-origin: 0 100%;
+}
+
+.ficha-delete-body {
+  display: flex;
+  align-items: center;
+  margin-left: -3px;
+  padding: 0 22px 0 20px;
+  border-radius: 0 9px 9px 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 5px, transparent 5px 10px),
+    linear-gradient(180deg, #ea625c, #cf3e39);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  clip-path: polygon(3px 0, 100% 0, 100% 100%, 3px 100%, 9px 91.67%, 3px 83.33%, 9px 75%, 3px 66.67%, 9px 58.33%, 3px 50%, 9px 41.67%, 3px 33.33%, 9px 25%, 3px 16.67%, 9px 8.33%);
+}
+
+.ficha-delete-scissors {
+  position: absolute;
+  z-index: 2;
+  left: 36px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  font-size: 0.75rem;
+  color: #c93a35;
+  transform: rotate(90deg);
+  transition: top 0.6s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.ficha-delete:not(.is-idle):hover:not(:disabled) .ficha-delete-scissors {
+  top: calc(100% - 10px);
+}
+
+.ficha-delete.is-armed .ficha-delete-scissors {
+  top: calc(100% - 10px);
+}
+
+/* ---- Break animation ----
+   0–0.2s: the scissors cut back up the line, then fade.
+   From 0.2s: the real stub and label hide and a set of tile copies takes
+   their place; each tile drifts a few px away from the cut, turns, shrinks
+   and fades, the ones nearest the cut first (--delay). Timings match
+   DELETE_BREAK_MS in ClinicalHistory.js. */
+.ficha-delete.is-breaking .ficha-delete-scissors {
+  top: -10px;
+  opacity: 0;
+  transition: top 0.2s cubic-bezier(0.5, 0, 0.5, 1), opacity 0.15s ease 0.2s;
+}
+
+.ficha-delete.is-breaking > .ficha-delete-stub,
+.ficha-delete.is-breaking > .ficha-delete-body {
+  visibility: hidden;
+}
+
+.ficha-delete.is-breaking:disabled {
+  opacity: 1;
+}
+
+.ficha-delete-shards {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ficha-delete-shard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  animation: ficha-delete-dissolve 0.55s cubic-bezier(0.2, 0.6, 0.3, 1) var(--delay) forwards;
+}
+
+@keyframes ficha-delete-dissolve {
+  0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.45); opacity: 0; }
+}
+
+/* The empty-state coupon fading back in after a delete. */
+.ficha-delete.is-returning {
+  animation: ficha-delete-return 0.45s ease-out;
+}
+
+@keyframes ficha-delete-return {
+  from { opacity: 0; scale: 0.92; }
+  to { opacity: 0.78; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-delete-shards,
+  .ficha-delete-shard,
+  .ficha-delete.is-returning {
+    animation: none;
+  }
+
+  .ficha-delete-shards {
+    display: none;
+  }
+}
+
+.ficha-delete.is-idle {
+  opacity: 0.78;
+}
+
+.ficha-delete:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ficha-delete:focus-visible {
+  outline: 3px solid rgba(217, 83, 79, 0.35);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+/* Mode badge at the top left, opposite Eliminar paciente and sharing its type
+   (1rem / 600, white on a solid color). Blue = new patient, green = editing
+   a saved one. The wording is fixed and short, so no patient name ever has
+   to fit here (it's in the search bar next to it); with the "Sin guardar"
+   chip beside it, it still fits with the sidebar expanded. */
+.ficha-status {
+  position: absolute;
+  top: 50%;
+  left: 1%;
+  height: calc(100% - 10px);
+  translate: 0 -50%;
+  max-width: 26%;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+/* Each mode: a base color, lighter/darker shades for the tag's gradient, and
+   a translucent version for its colored glow. */
+.ficha-status--new {
+  --status-color: #2a70bf;
+  --status-light: #4d97ea;
+  --status-dark: #1b5296;
+  --status-glow: rgba(42, 112, 191, 0.5);
+}
+
+.ficha-status--editing {
+  --status-color: #1f8c68;
+  --status-light: #38bb8f;
+  --status-dark: #146b4e;
+  --status-glow: rgba(31, 140, 104, 0.5);
+}
+
+/* Carries the shadows — a tight dark one for edge definition plus a soft
+   glow in the mode's own color. They sit on this wrapper, not the tag,
+   because the tag is clipped and clip-path would cut off its own shadow. */
+.ficha-status-tag {
+  display: flex;
+  min-width: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)) drop-shadow(0 3px 6px var(--status-glow));
+}
+
+/* The tag itself: one clipped shape — point on the left with a slightly
+   blunted tip, rounded right end — so the top-to-bottom gradient flows
+   through the point without a seam. */
+.ficha-status-mode {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 0 18px 0 32px;
+  overflow: hidden;
+  border-radius: 0 9px 9px 0;
+  background: linear-gradient(
+    180deg,
+    var(--status-light) 0%,
+    var(--status-color) 55%,
+    var(--status-dark) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  color: white;
+  clip-path: polygon(
+    16px 0, 100% 0, 100% 100%, 16px 100%,
+    1px calc(50% + 3px), 0 50%, 1px calc(50% - 3px)
+  );
+}
+
+/* One-time diagonal light sweep, replayed whenever the mode changes (the
+   tag is re-mounted then; see the key in ClinicalHistory.js). */
+.ficha-status-mode::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: ficha-status-shine 0.9s ease-out 0.15s both;
+  pointer-events: none;
+}
+
+@keyframes ficha-status-shine {
+  from { left: -60%; }
+  to { left: 120%; }
+}
+
+/* Eyelet: mint "hole" showing the page behind, set in a silver metal
+   grommet (light ring + thin dark outline) with an inner shadow for depth. */
+.ficha-status-mode::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c9f8e7;
+  box-shadow:
+    0 0 0 2px #e4ebe8,
+    0 0 0 3px rgba(0, 0, 0, 0.22),
+    inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  transform: translateY(-50%);
+}
+
+/* Fine dashed "stitching" inset along the body's edges, open on the point
+   side like a sewn tag. */
+.ficha-status-stitch {
+  position: absolute;
+  inset: 3px 3px 3px 22px;
+  border: 1px dashed rgba(255, 255, 255, 0.45);
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+  pointer-events: none;
+}
+
+/* Icon and lettering get a faint dark shadow so the white reads crisp and
+   slightly raised against the gradient. */
+.ficha-status-icon {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1rem;
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.3));
+}
+
+.ficha-status-mode .ficha-status-label {
+  position: relative;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+.ficha-status-label {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.patient-name,
-.patient-celular,
-.patient-telefono {
-  flex: none;
+/* "Sin guardar" chip beside the badge: a softer tinted style than the solid
+   badge, so it reads as a note about the badge rather than a second one. */
+.ficha-unsaved-chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px 0 11px;
+  border: 1px solid #efc47c;
+  border-radius: 999px;
+  background-color: #fff6e6;
+  color: #8a5400;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(200, 140, 40, 0.25);
+  box-sizing: border-box;
+  animation: ficha-unsaved-in 0.2s ease-out;
 }
 
-.clear-icon {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.3rem;
-  color: #888;
-  cursor: pointer;
-  z-index: 20;
-  transition: right 0.3s ease;
-}
-
-.clear-icon:hover {
-  color: #444;
-}
-
-.spinner,
-.status-icon {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.3rem;
-  z-index: 10;
-}
-
-.spinner {
-  border: 3px solid rgba(0, 128, 0, 0.2); /* light green */
-  border-top: 3px solid green; /* solid green top */
+/* Pulsing amber dot with a soft expanding ring, so the chip draws the eye
+   without anything flashing. */
+.ficha-unsaved-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  animation: spin 1s linear infinite;
+  background: #e8961c;
+  animation: ficha-unsaved-pulse 1.8s ease-out infinite;
 }
 
-@keyframes spin {
-  0% { transform: translateY(-50%) rotate(0deg); }
-  100% { transform: translateY(-50%) rotate(360deg); }
+/* Too narrow for badge + chip text (e.g. a small laptop with the sidebar
+   expanded): keep the badge whole and shrink the chip to its dot; the
+   chip's title still says "Cambios sin guardar" on hover. */
+@container ficha-top (max-width: 1240px) {
+  .ficha-unsaved-text {
+    display: none;
+  }
 }
 
-.status-icon.success {
-  color: green;
+@keyframes ficha-unsaved-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-.status-icon.error {
-  color: #d9534f; /* red */
+@keyframes ficha-unsaved-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(232, 150, 28, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(232, 150, 28, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(232, 150, 28, 0); }
 }
 
-.patient-info-container {
-  flex: 12;
+/* ---- Profile column + odontograma ---------------------------------------
+   Everything below the top row. The profile column folds to a slim strip
+   (just the avatar) in odontograma focus mode; the grid column width
+   animates between the two. */
+.ficha-main {
+  flex: 95.4;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 372px minmax(0, 1fr);
+  gap: 14px;
+  transition: grid-template-columns 0.5s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.ClinicalHistory.is-odontograma-focus .ficha-main {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.ficha-profile {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  border-radius: 8px;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #ddebe5;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 40, 32, 0.06), 0 12px 26px -18px rgba(16, 40, 32, 0.4);
 }
 
-.info-row {
-  flex: 1;
+.ficha-profile-head {
   display: flex;
-  gap: 15px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--patient-color) 14%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--patient-color) 9%, white), #ffffff);
+  transition: padding 0.3s ease;
 }
 
-.info-item {
+.ficha-profile-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--patient-color) 65%, white),
+    var(--patient-color) 60%,
+    color-mix(in srgb, var(--patient-color) 75%, black)
+  );
+  box-shadow: 0 0 0 3px white, 0 4px 10px color-mix(in srgb, var(--patient-color) 40%, transparent);
+  font-size: 1rem;
+  font-weight: 700;
+  color: white;
+}
+
+/* Clickable avatar (saved patients): opens the color palette. */
+.ficha-avatar-picker {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ficha-profile-avatar.is-button {
+  padding: 0;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ficha-profile-avatar.is-button:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px white, 0 0 0 5px color-mix(in srgb, var(--patient-color) 45%, transparent),
+    0 4px 10px color-mix(in srgb, var(--patient-color) 40%, transparent);
+}
+
+.ficha-profile-avatar.is-saving {
+  opacity: 0.6;
+}
+
+.ficha-avatar-palette {
+  position: fixed;
+  z-index: 950;
+  display: grid;
+  gap: 8px;
+  width: 230px;
+  padding: 12px;
+  border: 1px solid #dbe9e3;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 20px 40px -14px rgba(16, 40, 32, 0.45);
+  animation: ficha-avatar-palette-in 0.15s ease-out;
+}
+
+@keyframes ficha-avatar-palette-in {
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.ficha-avatar-palette-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #557268;
+}
+
+.ficha-avatar-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.ficha-avatar-palette-grid button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.ficha-avatar-palette-grid button:hover {
+  transform: scale(1.12);
+}
+
+.ficha-avatar-palette-grid button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #1f2a26;
+}
+
+.ficha-avatar-auto {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  background: #f7f7f7;
-  border: none;
-  border-radius: 6px;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
-  font-size: 1rem;
-  color: #555;
-  white-space: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
-
-.flex-1 {
-  flex: 1.5;
-}
-
-.flex-2 {
-  flex: 2.5;
-}
-
-.info-label {
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dbe8e2;
+  border-radius: 10px;
+  background: #f6faf8;
+  font-family: inherit;
+  font-size: 0.88rem;
   font-weight: 600;
-  color: #444;
-  margin-right: 10px;
-  user-select: none;
-  flex-shrink: 0;
+  color: #33443e;
+  cursor: pointer;
 }
 
-.info-value {
-  font-weight: 700;
-  color: #666;
-  text-align: right;
-  white-space: nowrap;
-  flex-shrink: 0;
-  overflow-wrap: anywhere;
+.ficha-avatar-auto:hover,
+.ficha-avatar-auto[aria-pressed="true"] {
+  border-color: #3aa585;
+  background: #ecf7f2;
 }
 
-/* Edad/Visitas have no real <input>, so their empty state is this literal
-   "---" text rather than a placeholder — styled to match the other fields'
-   ::placeholder look instead of the bold/dark filled-in .info-value look. */
-.info-value.info-value-empty {
-  font-weight: 200;
-  color: #000;
+.ficha-avatar-auto i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
 }
 
-.info-input {
+.ficha-avatar-auto svg {
+  color: #3f927a;
+}
+
+.ficha-avatar-auto-check {
+  margin-left: auto;
+}
+
+.ficha-profile-name {
+  display: grid;
   flex: 1;
+  gap: 1px;
   min-width: 0;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #666;
-  text-align: right;
+}
+
+.ficha-profile-name input {
+  width: 100%;
+  min-width: 0;
+  margin-left: -5px;
+  padding: 2px 5px;
   border: none;
-  background: transparent;
+  border-radius: 7px;
   outline: none;
-  margin-right: 10px;
-}
-
-.info-input::placeholder {
-  font-weight: 200;
-  color: #000;
-}
-
-.info-input::-webkit-calendar-picker-indicator {
-  margin-left: 8px;
-}
-
-/* Wraps every typeable info-input except fecha_nac (date picker). A plain
-   <input> never auto-scrolls into view for its own overflowing text on its
-   own beyond the caret, so this wrapper div holds the actual overflow-x:auto,
-   and field-sizing lets the input grow past the wrapper's width instead of
-   clipping, which is what makes the wrapper scrollable. */
-.info-input-wrap {
-  flex: 1;
-  min-width: 0;
-  padding-right: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
-
-.info-input-wrap .info-input {
-  flex: none;
-  min-width: 100%;
-  margin-right: 0;
-  field-sizing: content;
-}
-
-.notes-billing-container {
-  flex: 11;
-  display: flex;
-  flex-direction: row;
-  gap: 15px;
-  border-radius: 8px;
-}
-
-.notas-pac {
-  flex: 4; /* ~80% width */
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 8px 12px;
-  background: #f7f7f7;
-  border: none;
-  border-radius: 6px;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
-  font-size: 1rem;
-  color: #555;
-  box-sizing: border-box;
-}
-
-.notas-pac .info-label {
-  margin-bottom: 6px;
-}
-
-.notas-pac-input {
-  flex: 1;
-  min-width: 0;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #666;
-  text-align: left;
-  border: none;
   background: transparent;
-  outline: none;
-  resize: none;
-  overflow-y: auto;
-}
-
-.notas-pac-input::placeholder {
-  font-weight: 200;
-  color: #000;
-}
-
-.cobros-saldo {
-  flex: 1; /* ~20% width */
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.cobros-saldo .info-item {
-  flex: 1;
-}
-
-.red-text {
-  color: #d9534f;
-}
-
-.green-text {
-  color: #5cb85c;
-}
-
-.odontograma-container {
-  flex: 69;
-  display: flex;
-  flex-direction: row;
-  gap: 15px;
-  border-radius: 8px;
-}
-
-.odontograma {
-  flex: 7; /* ~70% width */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f7f7f7;
-  border: none;
-  border-radius: 6px;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
   box-sizing: border-box;
-}
-
-.odontograma-notes {
-  flex: 3; /* ~30% width */
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 8px 12px;
-  background: #f7f7f7;
-  border: none;
-  border-radius: 6px;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
-  font-size: 1rem;
-  color: #555;
-  box-sizing: border-box;
-}
-
-.observaciones-title {
-  display: block;
-  text-align: center;
-  margin-top: 6px;
-  margin-bottom: 10px;
+  font-family: inherit;
   font-size: 1.15rem;
   font-weight: 700;
-  text-decoration: underline;
-  color: #444;
-  user-select: none;
+  color: #1f2a26;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.observaciones-input {
-  flex: 1;
-  min-width: 0;
-  font-family: inherit;
+.ficha-profile-name input + input {
   font-size: 1rem;
-  font-weight: 700;
-  color: #666;
-  text-align: left;
-  border: none;
-  background: transparent;
-  outline: none;
-  resize: none;
-  overflow-y: auto;
+  font-weight: 400;
+  color: #4a5a54;
 }
 
-.observaciones-input::placeholder {
-  font-weight: 200;
-  color: #000;
-}
-
-.action-buttons-container {
-  flex: 4;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  border-radius: 8px;
-}
-
-.guardar-btn,
-.cancelar-btn {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 30px;
-  font-size: 1rem;
+.ficha-profile-name input::placeholder {
+  color: #9db2aa;
   font-weight: 600;
+}
+
+.ficha-profile-name input:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.ficha-profile-name input:focus {
+  background: white;
+  box-shadow: 0 0 0 2px #3aa585;
+}
+
+.ficha-profile-name input.is-invalid {
+  background: #fff5f5;
+  box-shadow: 0 0 0 2px #d9534f;
+}
+
+.ficha-profile-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 8px 14px 14px;
+  transition: opacity 0.25s ease;
+}
+
+.ficha-profile-foot {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 0 12px 12px;
+  transition: opacity 0.25s ease;
+}
+
+.is-odontograma-focus .ficha-profile-body,
+.is-odontograma-focus .ficha-profile-name,
+.is-odontograma-focus .ficha-profile-foot {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.is-odontograma-focus .ficha-profile-head {
+  padding: 14px 13px;
+  border-bottom-color: transparent;
+  background: white;
+}
+
+/* Detail lines: icon, label, value. The input has no visible box until
+   hover/focus. */
+.ficha-rows {
+  display: grid;
+}
+
+.ficha-row {
+  display: grid;
+  grid-template-columns: 18px 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 4px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.ficha-row + .ficha-row {
+  border-top: 1px solid #eef4f1;
+}
+
+.ficha-row:hover {
+  background: #f4f9f7;
+}
+
+.ficha-row-icon {
+  font-size: 0.95rem;
+  color: #8fa9a0;
+}
+
+.ficha-row > label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5f7d72;
+}
+
+.ficha-row input {
+  min-width: 0;
+}
+
+.ficha-row input {
+  width: 100%;
+  height: 30px;
+  padding: 0 6px;
   border: none;
   border-radius: 6px;
-  cursor: pointer;
-  color: white;
+  outline: none;
+  background: transparent;
   box-sizing: border-box;
-  transition: background-color 0.3s ease;
+  font-family: inherit;
+  font-size: 0.96rem;
+  color: #24302c;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.guardar-btn {
-  background-color: #5cb85c;
+.ficha-row input::placeholder {
+  color: #a7bab3;
 }
 
-.guardar-btn:hover {
-  background-color: #449d44;
+.ficha-row input:focus {
+  background: white;
+  box-shadow: 0 0 0 2px #3aa585;
 }
 
-.cancelar-btn {
-  background-color: #888888;
+.ficha-row.is-invalid {
+  background: #fff5f5;
 }
 
-.cancelar-btn:hover {
-  background-color: #666666;
+.ficha-row.is-invalid > label {
+  color: #c9302c;
+}
+
+.ficha-row.is-invalid input {
+  box-shadow: 0 0 0 2px #d9534f;
+}
+
+/* Celular: the input plus a WhatsApp button at the end of the line. */
+.ficha-row-with-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ficha-row-with-action input {
+  flex: 1;
+}
+
+.ficha-whatsapp {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #bfe8cf;
+  border-radius: 8px;
+  background: #e8f9ef;
+  font-size: 1.1rem;
+  color: #1ea952;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ficha-whatsapp:hover:not(:disabled) {
+  border-color: #25d366;
+  background: #25d366;
+  color: white;
+}
+
+.ficha-whatsapp:disabled {
+  border-color: #e3ebe7;
+  background: transparent;
+  color: #c3d1cb;
+  cursor: default;
+}
+
+/* Visitas / Cobros / Saldo: read-only figures, not inputs. */
+.ficha-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ficha-tile {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f3f8f6;
+}
+
+.ficha-tile span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6a857b;
+}
+
+.ficha-tile b {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #24302c;
+}
+
+.ficha-tile.is-negative {
+  background: #fdf0ef;
+}
+
+.ficha-tile b.red-text {
+  color: #c93a35;
+}
+
+.ficha-tile b.green-text {
+  color: #22805f;
+}
+
+.ficha-notes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 60px;
+}
+
+.ficha-notes label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5f7d72;
+}
+
+.ficha-notes textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+  border: 1px solid #d6e6df;
+  border-radius: 10px;
+  outline: none;
+  background: #f5faf8;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: #24302c;
+  resize: none;
+}
+
+.ficha-notes textarea::placeholder {
+  color: #a7bab3;
+}
+
+.ficha-notes textarea:focus {
+  border-color: #3aa585;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.16);
+}
+
+/* ---- Cancelar / Guardar (FichaActions) ----------------------------------
+   Cancelar: an icon well + label. Guardar: solid green with a status tab
+   rising from its top edge, joined by curved inner corners (radial-gradient
+   pseudo-elements in the tab's color). The tab's color follows the status:
+   pale green "Al día", amber "N cambios", mint "Guardado". */
+.ficha-actions {
+  --tab: #e2f1eb;
+  --tab-text: #2a6a55;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 20px;
+}
+
+.ficha-actions--dirty {
+  --tab: #ffd27a;
+  --tab-text: #6b4300;
+}
+
+.ficha-actions--saved {
+  --tab: #c6f0dd;
+  --tab-text: #1d6e52;
+}
+
+.ficha-actions button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ficha-actions button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.ficha-actions-cancel {
+  display: flex;
+  align-items: stretch;
+  height: 46px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #cfe0d9;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 1px 2px rgba(16, 40, 32, 0.08), 0 10px 18px -12px rgba(16, 40, 32, 0.45);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #3f504a;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.ficha-actions-well {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  border-right: 1px solid #e0ece7;
+  background: #f1f7f4;
+  font-size: 1.05rem;
+  color: #5b7a6f;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ficha-actions-cancel-label {
+  display: flex;
+  align-items: center;
+  padding: 0 16px 0 14px;
+}
+
+.ficha-actions-cancel:hover:not(:disabled) {
+  border-color: #9fcab9;
+}
+
+.ficha-actions-cancel:hover:not(:disabled) .ficha-actions-well {
+  background: #e3f3ec;
+  color: #2a7d62;
+}
+
+.ficha-actions--clean .ficha-actions-cancel,
+.ficha-actions--saved .ficha-actions-cancel {
+  opacity: 0.6;
+}
+
+.ficha-actions-save {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 18px 0 7px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #45bb93, #2a8f6d);
+  box-shadow: 0 1px 2px rgba(16, 40, 32, 0.15), 0 12px 20px -10px rgba(31, 110, 84, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  transition: filter 0.2s ease, transform 0.08s ease;
+}
+
+.ficha-actions--clean .ficha-actions-save,
+.ficha-actions--saved .ficha-actions-save {
+  background: linear-gradient(180deg, #5fae93, #3f927a);
+}
+
+.ficha-actions-save:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.ficha-actions-save:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ficha-actions-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  font-size: 1.05rem;
+}
+
+.ficha-actions-tab {
+  position: absolute;
+  right: 16px;
+  bottom: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 21px;
+  padding: 0 10px;
+  border-radius: 9px 9px 0 0;
+  background: var(--tab);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--tab-text);
+  text-shadow: none;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.ficha-actions-tab::before,
+.ficha-actions-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 9px;
+}
+
+.ficha-actions-tab::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent 9px, var(--tab) 9.5px);
+}
+
+.ficha-actions-tab::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent 9px, var(--tab) 9.5px);
+}
+
+.ficha-actions-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d98a0b;
+  animation: ficha-unsaved-pulse 1.8s ease-out infinite;
+}
+
+/* "Cambiaste: …" bubble above the tab, on hover while there are changes. */
+.ficha-actions-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 30px);
+  z-index: 5;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #1f2a26;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: white;
+  text-shadow: none;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  translate: 0 4px;
+  pointer-events: none;
+  transition: opacity 0.2s ease, translate 0.2s ease;
+}
+
+.ficha-actions-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 34px;
+  border: 6px solid transparent;
+  border-top-color: #1f2a26;
+}
+
+.ficha-actions-save:hover .ficha-actions-tip {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Brief result message at the bottom centre of the page: fades in, then
+   out on its own (the component removes it after 3s). */
+.ficha-toast {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  animation: ficha-toast-in 0.2s ease-out, ficha-toast-out 0.3s ease-in 2.7s forwards;
+}
+
+.ficha-toast--success {
+  background-color: #3aa585;
+}
+
+.ficha-toast--info {
+  background-color: #5f6b67;
+}
+
+@keyframes ficha-toast-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes ficha-toast-out {
+  to { opacity: 0; }
 }

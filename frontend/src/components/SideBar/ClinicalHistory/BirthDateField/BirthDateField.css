@@ -1,0 +1,270 @@
+/* Fecha de nacimiento field (typed DD/MM/AAAA + age/calendar button) and its
+   three-column pop-up. Classes use the bdf- prefix because CRA loads every
+   stylesheet globally. The field sits inside a .ficha-row of the profile. */
+.bdf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ficha-row .bdf input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha-row .bdf.is-invalid input,
+.ficha-row .bdf.is-invalid input:focus {
+  background: #fff5f5;
+  box-shadow: 0 0 0 2px #d9534f;
+}
+
+/* Age chip + calendar icon: one button that opens the pop-up. */
+.bdf-open {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 7px 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  color: #3f927a;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bdf-open:hover {
+  border-color: #b9dccd;
+  background: #eef8f3;
+}
+
+.bdf-open:focus-visible {
+  outline: 2px solid #3aa585;
+  outline-offset: 1px;
+}
+
+.bdf-age {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: #dcf2e8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #22694f;
+  white-space: nowrap;
+}
+
+/* ---- Pop-up ------------------------------------------------------------ */
+.bdf-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(14, 38, 30, 0.42);
+  backdrop-filter: blur(2px);
+  animation: bdf-fade 0.2s ease-out;
+}
+
+@keyframes bdf-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.bdf-dialog {
+  width: 460px;
+  max-width: 100%;
+  padding: 20px 22px 18px;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  animation: bdf-rise 0.25s cubic-bezier(0.3, 0.9, 0.2, 1);
+}
+
+@keyframes bdf-rise {
+  from { opacity: 0; translate: 0 14px; scale: 0.97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.bdf-dialog h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #1f2a26;
+}
+
+.bdf-sub {
+  margin: 2px 0 14px;
+  font-size: 0.9rem;
+  color: #6b7f78;
+}
+
+.bdf-wheels {
+  position: relative;
+  display: grid;
+  grid-template-columns: 0.8fr 1.5fr 1fr;
+  gap: 8px;
+}
+
+/* The selection band across all three columns, centred on the lists
+   (which start below the 18px column labels). */
+.bdf-wheels::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(22px + 92px);
+  height: 46px;
+  border-radius: 12px;
+  background: #e6f5ee;
+  box-shadow: inset 0 0 0 1.5px #3aa585;
+  pointer-events: none;
+}
+
+.bdf-col {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+
+.bdf-col-label {
+  height: 18px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #6b8a7f;
+}
+
+.bdf-list {
+  position: relative;
+  height: 230px;
+  padding: 92px 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+}
+
+.bdf-list::-webkit-scrollbar {
+  display: none;
+}
+
+.bdf-list button {
+  display: block;
+  width: 100%;
+  height: 46px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #6b7f78;
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+
+.bdf-list button.is-selected {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2a26;
+}
+
+.bdf-arrow {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 22px;
+  border: none;
+  border-radius: 8px;
+  background: #f3f7f5;
+  translate: -50% 0;
+  font-size: 0.95rem;
+  color: #4a5a54;
+  cursor: pointer;
+}
+
+.bdf-arrow:hover {
+  background: #e3eeea;
+}
+
+.bdf-arrow.is-up {
+  top: 24px;
+}
+
+.bdf-arrow.is-down {
+  bottom: 2px;
+}
+
+.bdf-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f3f8f6;
+  font-size: 0.98rem;
+  color: #33443e;
+}
+
+.bdf-summary b {
+  font-size: 1.05rem;
+  color: #1f2a26;
+}
+
+.bdf-summary.is-bad {
+  background: #fdf0ef;
+  font-weight: 600;
+  color: #b3302b;
+}
+
+.bdf-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.bdf-btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bdf-btn--ghost {
+  border: 1px solid #cfe0d9;
+  background: white;
+  color: #3f504a;
+}
+
+.bdf-btn--ghost:hover {
+  border-color: #9fcab9;
+}
+
+.bdf-btn--main {
+  border: none;
+  background: linear-gradient(180deg, #45bb93, #2a8f6d);
+  box-shadow: 0 10px 18px -10px rgba(31, 110, 84, 0.7);
+  color: white;
+}
+
+.bdf-btn--main:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

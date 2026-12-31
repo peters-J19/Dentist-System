@@ -1,0 +1,346 @@
+/* Categories pop-up (CategoriesEditor.js). Rows: order arrows, color dot,
+   name, Paciente/Evento switch, cita count, delete. --cat = row color. */
+.catd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(14, 38, 30, 0.42);
+  backdrop-filter: blur(2px);
+  animation: catd-fade 0.2s ease-out;
+}
+
+@keyframes catd-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.catd {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 680px;
+  max-width: 100%;
+  max-height: calc(100vh - 40px);
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1f2a26;
+}
+
+.catd-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.catd-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.catd-head p {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: #6b7f78;
+}
+
+.catd-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 11px;
+  background: #f1f6f4;
+  font-size: 1.15rem;
+  color: #4a5a54;
+  cursor: pointer;
+}
+
+.catd-error {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #f0c3c1;
+  border-radius: 12px;
+  background: #fdf0ef;
+  font-size: 0.9rem;
+  color: #a8322e;
+}
+
+.catd-error span {
+  display: grid;
+}
+
+.catd-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  transition: opacity 0.15s ease;
+}
+
+.catd-list.is-busy {
+  opacity: 0.7;
+}
+
+.catd-list li {
+  border: 1px solid #e3eee9;
+  border-radius: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 8%, white), white 40%);
+  box-shadow: inset 4px 0 0 var(--cat);
+}
+
+.catd-row,
+.catd-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+}
+
+.catd-order {
+  display: grid;
+}
+
+.catd-order button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 18px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font-size: 0.95rem;
+  color: #5d756c;
+  cursor: pointer;
+}
+
+.catd-order button:hover:not(:disabled) {
+  background: #eaf4f0;
+}
+
+.catd-order button:disabled {
+  color: #c9d6d1;
+  cursor: default;
+}
+
+.catd-color {
+  position: relative;
+}
+
+.catd-swatch {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #d6e3de, 0 2px 4px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+.catd-palette {
+  position: fixed;
+  z-index: 910;
+  display: grid;
+  grid-template-columns: repeat(6, 28px);
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #dbe9e3;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 18px 36px -14px rgba(16, 40, 32, 0.45);
+}
+
+.catd-palette button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.catd-palette button:hover {
+  transform: scale(1.12);
+}
+
+.catd-palette button[aria-selected="true"] {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #1f2a26;
+}
+
+.catd-name {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1f2a26;
+}
+
+.catd-name:hover {
+  border-color: #dbe8e2;
+  background: white;
+}
+
+.catd-name:focus {
+  border-color: #3aa585;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(58, 165, 133, 0.16);
+}
+
+.catd-kind {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eef5f2;
+}
+
+.catd-kind button {
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #6b7f78;
+  cursor: pointer;
+}
+
+.catd-kind button[aria-checked="true"] {
+  background: white;
+  color: #1f2a26;
+  box-shadow: 0 1px 2px rgba(16, 40, 32, 0.16);
+}
+
+.catd-count {
+  min-width: 62px;
+  font-size: 0.82rem;
+  text-align: right;
+  color: #6b7f78;
+}
+
+.catd-delete {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-size: 1rem;
+  color: #8a9a94;
+  cursor: pointer;
+}
+
+.catd-delete:hover:not(:disabled) {
+  border-color: #f0c3c1;
+  background: #fdf0ef;
+  color: #c93a35;
+}
+
+.catd-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 10px 50px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #fdf3f2;
+  font-size: 0.9rem;
+  color: #6b2a27;
+}
+
+.catd-confirm select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #e6c9c7;
+  border-radius: 9px;
+  background: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.catd-confirm-yes,
+.catd-confirm-no {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.catd-confirm-yes {
+  border: none;
+  background: #d9534f;
+  color: white;
+}
+
+.catd-confirm-no {
+  border: 1px solid #e6c9c7;
+  background: white;
+  color: #6b2a27;
+}
+
+.catd-add {
+  border: 1.5px dashed #b9dccd;
+  border-radius: 14px;
+  background: #f7fcfa;
+}
+
+.catd-add-label {
+  width: 26px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #3f927a;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  text-align: center;
+}
+
+.catd-add .catd-name {
+  border-color: #d6e6df;
+  background: white;
+  font-weight: 600;
+}
+
+.catd-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #45bb93, #2a8f6d);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+}
