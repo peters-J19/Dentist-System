@@ -19,6 +19,7 @@
 
 /* Container 1: Letters sliding in animation */
 .transition-logo-container-1 {
+  --intro-h: min(360px, 28vw);
   position: fixed;
   top: 50%;
   left: 50%;
@@ -49,15 +50,15 @@
   flex-shrink: 0;
   transition: width 3s ease;
   margin-left: 5px;
-  height: 315px;
+  height: calc(var(--intro-h) * 0.875);
 }
 
 .letters-in .letters-wrapper {
-  width: 758.95px; /* reveal full letters */
+  width: calc(var(--intro-h) * 2.108); /* full letters, from the image ratio */
 }
 
 .transition-tooth {
-  height: 360px;
+  height: var(--intro-h);
   width: auto;
   user-select: none;
   pointer-events: none;
@@ -65,7 +66,7 @@
 }
 
 .transition-letters {
-  height: 315px;
+  height: calc(var(--intro-h) * 0.875);
   width: auto;
   user-select: none;
   pointer-events: none;
@@ -78,19 +79,8 @@
   transform: translateX(0);
 }
 
-/* Container 2: Shrink and move animation */
+/* Container 2: the shrunk logo, placed by .brand-lockup (index.css) */
 .transition-logo-container-2 {
-  position: fixed;
-  top: 30px;
-  right: 30px;
-  width: 248.02px;  /* final container width */
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  margin-right: 3px;
-  pointer-events: none;
-  user-select: none;
   opacity: 0;
   transition: opacity 0.5s ease;
 }
@@ -99,19 +89,6 @@
   opacity: 1;
 }
 
-.transition-logo-container-2 .transition-tooth.small {
-  height: 80px;
-  width: auto;
-  pointer-events: none;
-  user-select: none;
-  transition: none;
-}
-
-.transition-logo-container-2 .transition-letters.small {
-  height: 70px;
-  width: auto;
-  margin-left: 5px;
-  pointer-events: none;
-  user-select: none;
+.transition-logo-container-2 img {
   transition: none;
 }

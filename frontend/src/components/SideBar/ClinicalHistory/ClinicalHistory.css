@@ -1700,3 +1700,35 @@
 @keyframes ficha-toast-out {
   to { opacity: 0; }
 }
+
+/* half-screen windows: search gets its own row, odontograma goes under the profile */
+@media (max-width: 980px) {
+  .search-bar-container { flex: 0 0 90px; }
+
+  .ficha-status,
+  .ficha-delete {
+    top: 0;
+    height: 38px;
+    translate: 0 0;
+    transform: none;
+  }
+
+  .ficha-search {
+    top: 50px;
+    left: 22px;
+    width: calc(100% - 22px);
+    height: 40px;
+    transform: none;
+  }
+
+  .ficha-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .ficha-profile { overflow: visible; }
+  .ficha-notes { min-height: 110px; }
+  .ficha-main .odontograma { min-height: 440px; }
+}

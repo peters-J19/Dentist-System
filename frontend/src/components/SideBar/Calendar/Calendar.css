@@ -1,7 +1,7 @@
 /* Calendar page shell: top bar (Hoy, arrows, date label + mini-month
    popover, view switcher with a sliding thumb, Nueva cita), the view area,
-   and the side panel (today, mini month, category legend). The fixed logo
-   header must keep matching TransitionPage's end state exactly. */
+   and the side panel (today, mini month, category legend). The resizing
+   rules are at the bottom; the logo is .brand-lockup in index.css. */
 .calendar-container {
   position: relative;
   display: flex;
@@ -43,6 +43,12 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+  /* safety net: in odd sizes the buttons drop a row instead of spilling over */
+  flex-wrap: wrap;
+  /* the z-index keeps the date popover above the view */
+  position: relative;
+  z-index: 40;
+  container: cal-bar / inline-size;
 }
 
 .cal-bar-left,
@@ -50,6 +56,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.cal-bar-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .cal-today-btn {
@@ -117,6 +129,11 @@
   font-weight: 700;
   color: #1f2a26;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-date-short {
+  display: none;
 }
 
 .cal-date-label svg {
@@ -156,9 +173,10 @@
 /* View switcher: a segmented control with a white thumb that slides to the
    active view (position set per view class). */
 .cal-views {
+  --seg: 96px;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 96px);
+  grid-template-columns: repeat(3, var(--seg));
   padding: 4px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.55);
@@ -185,7 +203,7 @@
   position: absolute;
   top: 4px;
   left: 4px;
-  width: 96px;
+  width: var(--seg);
   height: 36px;
   border-radius: 10px;
   background: white;
@@ -193,8 +211,8 @@
   transition: translate 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.cal-views--month .cal-views-thumb { translate: 96px 0; }
-.cal-views--agenda .cal-views-thumb { translate: 192px 0; }
+.cal-views--month .cal-views-thumb { translate: var(--seg) 0; }
+.cal-views--agenda .cal-views-thumb { translate: calc(var(--seg) * 2) 0; }
 
 .cal-new-btn {
   display: flex;
@@ -374,9 +392,12 @@
   flex-direction: column;
   flex-shrink: 0;
   gap: 12px;
-  width: 290px;
-  margin-top: 110px;
+  width: clamp(236px, 20.2vw, 290px);
+  margin-top: calc(var(--logo-h) + 30px);
   overflow-y: auto;
+  /* soft fade so it's clear the list scrolls (scrollbars are hidden) */
+  padding-bottom: 20px;
+  mask-image: linear-gradient(black calc(100% - 20px), transparent);
 }
 
 .cal-card {
@@ -568,6 +589,7 @@
   margin-left: 8px;
   font-size: 0.76rem;
   color: #8aa59b;
+  white-space: nowrap;
 }
 
 .cal-legend-edit {
@@ -702,32 +724,155 @@
 }
 
 /* Fixed logo, matching TransitionPage's end-state size/position exactly */
+/* above the slide-in panel, below the pop-ups */
 .calendar-logo-header {
-  position: fixed;
-  top: 30px;
-  right: 30px;
-  width: 248.02px;
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  user-select: none;
-  pointer-events: none;
-  background: transparent;
-  z-index: 1000;
+  z-index: 899;
 }
 
-.calendar-tooth-logo {
-  height: 80px;
-  width: auto;
-  user-select: none;
-  pointer-events: none;
+/* ---- Resizing ----------------------------------------------------------- */
+.cal-panel-btn,
+.cal-panel-backdrop {
+  display: none;
 }
 
-.calendar-letters-logo {
-  height: 70px;
-  width: auto;
-  user-select: none;
-  pointer-events: none;
+/* the top bar tightens by its own width: smaller switcher, then shorter labels */
+@container cal-bar (max-width: 940px) {
+  .cal-views { --seg: 80px; }
+  .cal-date-label { font-size: 1.25rem; }
+}
+
+@container cal-bar (max-width: 1000px) {
+  .cal-bar--range .cal-date-long { display: none; }
+  .cal-bar--range .cal-date-short { display: inline; }
+}
+
+@container cal-bar (max-width: 820px) {
+  .cal-date-long { display: none; }
+  .cal-date-short { display: inline; }
+}
+
+@container cal-bar (max-width: 720px) {
+  .cal-views { --seg: 68px; }
+  .cal-views a { font-size: 0.9rem; }
+  .cal-bar-left,
+  .cal-bar-right { gap: 8px; }
+  .cal-today-btn { padding: 0 12px; }
+  .cal-new-btn { padding-right: 12px; }
+  .cal-new-word { display: none; }
+  .cal-new-noun { text-transform: capitalize; }
+}
+
+/* week and agenda dates are longer, so they tighten sooner */
+@container cal-bar (max-width: 800px) {
+  .cal-bar--range .cal-views { --seg: 68px; }
+  .cal-bar--range .cal-views a { font-size: 0.9rem; }
+  .cal-bar--range .cal-bar-left,
+  .cal-bar--range .cal-bar-right { gap: 6px; }
+  .cal-bar--range .cal-today-btn { padding: 0 10px; }
+  .cal-bar--range .cal-arrows button { width: 34px; }
+  .cal-bar--range .cal-new-btn { padding-right: 12px; }
+  .cal-bar--range .cal-new-word { display: none; }
+  .cal-bar--range .cal-new-noun { text-transform: capitalize; }
+  .cal-bar--range .cal-date-label {
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 1.05rem;
+  }
+}
+
+/* narrow panel: the "esta semana" note gets its own line */
+@media (max-width: 1420px) {
+  .cal-legend-head { flex-wrap: wrap; justify-content: space-between; }
+  .cal-legend-head small { order: 1; width: 100%; margin: 2px 0 0; }
+}
+
+/* short windows: tighten the panel so the categories fit */
+@media (max-height: 800px) {
+  .cal-panel { gap: 8px; }
+  .cal-card { padding: 10px 12px; }
+  .cal-today { gap: 6px; }
+  .cal-today-count b { font-size: 1.7rem; }
+  .cal-legend { gap: 4px; }
+  .cal-legend-item { height: 28px; }
+}
+
+/* half-screen windows: two-row top bar, side panel slides in over the calendar */
+@media (max-width: 980px) {
+  .calendar-container { gap: 0; }
+
+  .cal-bar { row-gap: 10px; }
+
+  .cal-bar-left {
+    width: 100%;
+    /* room for the logo */
+    padding-right: calc(var(--logo-h) * 3.2 + 10px);
+  }
+
+  .cal-bar-right { width: 100%; }
+  .cal-bar .cal-views { --seg: 90px; margin-right: auto; }
+  .cal-bar .cal-views a { font-size: 0.98rem; }
+  .cal-bar .cal-new-btn { padding-right: 16px; }
+  .cal-bar .cal-new-word { display: inline; }
+  .cal-bar .cal-new-noun { text-transform: none; }
+
+  .cal-panel-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid #cfe0d9;
+    border-radius: 12px;
+    background: white;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1f5f48;
+    cursor: pointer;
+  }
+
+  .cal-panel-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 890;
+    background: rgba(16, 40, 32, 0.35);
+  }
+
+  .cal-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 895;
+    width: 304px;
+    margin: 0;
+    padding: calc(var(--logo-top) + var(--logo-h) + 12px) 12px 20px;
+    mask-image: none;
+    background: #c9f8e7;
+    box-shadow: -18px 0 40px -20px rgba(16, 40, 32, 0.6);
+    translate: 100% 0;
+    visibility: hidden;
+    transition: translate 0.25s ease, visibility 0.25s;
+  }
+
+  .cal-panel.is-open {
+    translate: 0 0;
+    visibility: visible;
+  }
+
+  .cal-panel > * { flex-shrink: 0; }
+}
+
+/* narrower than half a laptop screen */
+@media (max-width: 700px) {
+  .cal-bar .cal-views { --seg: 72px; }
+  .cal-bar-left,
+  .cal-bar-right { gap: 6px; }
+  .cal-bar .cal-new-btn { gap: 6px; padding-right: 10px; }
+  .cal-panel-btn { padding: 0 10px; }
+}
+
+@media (max-width: 980px) and (prefers-reduced-motion: reduce) {
+  .cal-panel { transition: none; }
 }

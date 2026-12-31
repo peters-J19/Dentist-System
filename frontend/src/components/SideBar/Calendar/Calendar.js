@@ -14,7 +14,7 @@
 // callbacks through the Outlet context.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
-import { LuChevronLeft, LuChevronRight, LuChevronDown, LuPlus, LuCircleCheck, LuCheck, LuCalendarOff, LuPencil } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuChevronDown, LuPlus, LuCircleCheck, LuCheck, LuCalendarOff, LuPencil, LuPanelRight } from 'react-icons/lu';
 import ConfirmDialog from '../../ConfirmDialog/ConfirmDialog';
 import { API_URL, requestJson } from '../../../api';
 import MiniMonth from './MiniMonth/MiniMonth';
@@ -80,12 +80,13 @@ function citaBody(cita, changes = {}) {
 }
 
 // Short "18 – 24 nov 2026" style label for a range of days.
-function rangeLabel(from, to) {
+function rangeLabel(from, to, withYear = true) {
   const short = (d) => MESES[d.getMonth()].slice(0, 3);
   if (from.getMonth() === to.getMonth()) {
-    return `${from.getDate()} – ${to.getDate()} ${short(to)} ${to.getFullYear()}`;
+    return `${from.getDate()} – ${to.getDate()} ${short(to)}${withYear ? ` ${to.getFullYear()}` : ''}`;
   }
   const fromYear = from.getFullYear() !== to.getFullYear() ? ` ${from.getFullYear()}` : '';
+  if (!withYear) return `${from.getDate()} ${short(from)} – ${to.getDate()} ${short(to)}`;
   return `${from.getDate()} ${short(from)}${fromYear} – ${to.getDate()} ${short(to)} ${to.getFullYear()}`;
 }
 
@@ -111,6 +112,15 @@ const Calendar = () => {
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
   const [showDatePicker, setShowDatePicker] = useState(false);
   const datePickerRef = useRef(null);
+  // only matters in narrow windows, where the side panel slides in
+  const [panelOpen, setPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!panelOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setPanelOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [panelOpen]);
 
   const [citas, setCitas] = useState([]);
   const [status, setStatus] = useState('loading');
@@ -239,6 +249,7 @@ const Calendar = () => {
   const goToDay = useCallback((day, toView) => {
     setSelectedDate(startOfDay(day));
     setShowDatePicker(false);
+    setPanelOpen(false);
     if (toView) navigate(`/${toView}`);
   }, [navigate]);
 
@@ -255,6 +266,11 @@ const Calendar = () => {
     if (view === 'month') return `${cap(MESES[selectedDate.getMonth()])} ${selectedDate.getFullYear()}`;
     return rangeLabel(viewRange.from, addDays(viewRange.to, -1));
   }, [view, selectedDate, viewRange]);
+
+  const shortDateLabel =
+    view === 'month'
+      ? `${cap(MESES[selectedDate.getMonth()].slice(0, 3))} ${selectedDate.getFullYear()}`
+      : rangeLabel(viewRange.from, addDays(viewRange.to, -1), false);
 
   // ---- Creating, opening, saving, deleting ----
   const openNew = useCallback((start, { allDay = false } = {}) => {
@@ -479,13 +495,13 @@ const Calendar = () => {
     <div className="calendar-container">
       {/* Fixed top-right logo, sized/positioned to match the transition
           animation's end state so login lands here without a visible jump. */}
-      <div className="calendar-logo-header">
+      <div className="brand-lockup calendar-logo-header">
         <img src={toothLogo} alt="Logo" className="calendar-tooth-logo" />
         <img src={lettersImage} alt="Letters" className="calendar-letters-logo" />
       </div>
 
       <div className="calendar-main">
-        <div className="cal-bar">
+        <div className={`cal-bar${view === 'month' ? '' : ' cal-bar--range'}`}>
           <div className="cal-bar-left">
             <button type="button" className="cal-today-btn" onClick={() => goToDay(new Date())}>
               Hoy
@@ -504,7 +520,8 @@ const Calendar = () => {
                 className={`cal-date-label${showDatePicker ? ' is-open' : ''}`}
                 onClick={() => setShowDatePicker((v) => !v)}
               >
-                {dateLabel}
+                <span className="cal-date-long">{dateLabel}</span>
+                <span className="cal-date-short">{shortDateLabel}</span>
                 <LuChevronDown aria-hidden="true" />
               </button>
               {showDatePicker && (
@@ -532,7 +549,19 @@ const Calendar = () => {
               <span className="cal-new-btn-icon" aria-hidden="true">
                 <LuPlus />
               </span>
-              Nueva cita
+              <span>
+                <span className="cal-new-word">Nueva </span>
+                <span className="cal-new-noun">cita</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="cal-panel-btn"
+              onClick={() => setPanelOpen(true)}
+              aria-expanded={panelOpen}
+            >
+              <LuPanelRight aria-hidden="true" />
+              Resumen
             </button>
           </div>
         </div>
@@ -577,7 +606,8 @@ const Calendar = () => {
         </div>
       </div>
 
-      <aside className="cal-panel">
+      {panelOpen && <div className="cal-panel-backdrop" onClick={() => setPanelOpen(false)} />}
+      <aside className={`cal-panel${panelOpen ? ' is-open' : ''}`}>
         <section className="cal-card cal-today">
           <div className="cal-today-head">
             <span className="cal-eyebrow">Hoy</span>

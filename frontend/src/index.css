@@ -14,3 +14,40 @@ body {
   font-family: Arial, sans-serif;
   background-color: #ffffff;
 }
+
+/* logo sizes live here so the calendar header and the end of the transition always line up */
+:root {
+  --logo-h: clamp(56px, 5.6vw, 80px);
+  --logo-top: 30px;
+}
+
+@media (max-width: 980px) {
+  :root {
+    --logo-top: 18px;
+  }
+}
+
+.brand-lockup {
+  position: fixed;
+  top: var(--logo-top);
+  right: 30px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--logo-h);
+  pointer-events: none;
+  user-select: none;
+}
+
+.brand-lockup img {
+  width: auto;
+  margin: 0;
+}
+
+.brand-lockup img:first-child {
+  height: var(--logo-h);
+}
+
+.brand-lockup img:last-child {
+  height: calc(var(--logo-h) * 0.875);
+}

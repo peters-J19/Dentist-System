@@ -406,3 +406,16 @@
   font-size: 0.88rem;
   color: #6b7f78;
 }
+
+/* half-screen windows: one column so teeth stay big enough to click */
+@media (max-width: 980px) {
+  .odo-editor {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .odo-editor > * { flex-shrink: 0; }
+  .odo-editor-chart { height: 280px; }
+  .odo-editor-side textarea { min-height: 90px; }
+}

@@ -47,7 +47,7 @@ function TransitionPage({ onAnimationEnd }) {
 
       {/* Shrink-Move Container */}
       <div
-        className={`transition-logo-container-2 ${showShrinkMove ? 'shrink-move' : ''}`}
+        className={`transition-logo-container-2 brand-lockup ${showShrinkMove ? 'shrink-move' : ''}`}
         style={{
           pointerEvents: showShrinkMove ? 'auto' : 'none',
         }}
