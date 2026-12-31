@@ -2,6 +2,8 @@
 // Every page that talks to the backend uses requestJson so errors look the
 // same everywhere: a Spanish message she can read, plus a short technical
 // detail for server/connection failures.
+import { supabase } from './supabaseClient';
+
 export const API_URL = 'http://localhost:5000';
 
 const REQUEST_TIMEOUT_MS = 20000;
@@ -18,9 +20,13 @@ export async function requestJson(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+  // the backend uses the login token to pick the consultorio
+  const { data } = await supabase.auth.getSession();
+  const headers = { ...options.headers, Authorization: `Bearer ${data.session?.access_token}` };
+
   let response;
   try {
-    response = await fetch(url, { ...options, signal: controller.signal });
+    response = await fetch(url, { ...options, headers, signal: controller.signal });
   } catch (err) {
     const timedOut = err.name === 'AbortError';
     const error = new Error(
@@ -40,6 +46,9 @@ export async function requestJson(url, options = {}) {
   } catch {
     // Some error responses have no JSON body; the generic message covers them.
   }
+
+  // expired or removed login: drop it so RequireAuth sends us to the start page
+  if (response.status === 401) supabase.auth.signOut({ scope: 'local' });
 
   if (!response.ok) {
     const error = new Error(body?.message || 'Ocurrió un error inesperado. Inténtalo de nuevo.');

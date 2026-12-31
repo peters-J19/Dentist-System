@@ -7,25 +7,9 @@
 // editable categories.
 const express = require('express');
 const router = express.Router();
-const { Pool, types } = require('pg');
+const pool = require('../db');
 
-// pg's default DATE parser converts to a JS Date using the backend process's
-// local timezone, which shifts the calendar day depending on where the server
-// happens to run. Keep DATE columns as raw 'YYYY-MM-DD' strings instead.
-types.setTypeParser(types.builtins.DATE, (val) => val);
-
-// PostgreSQL Connection
-const pool = new Pool({
-  user: process.env.DB_USER,
-  host: process.env.DB_HOST,
-  database: process.env.DB_NAME,
-  password: process.env.DB_PASS,
-  port: process.env.DB_PORT || 6543,
-  // Fail with an error instead of hanging if the database can't be reached
-  // (e.g. a paused Supabase project), so the page can tell the user.
-  connectionTimeoutMillis: 10000,
-});
-
+// every query filters by req.consultorioId (set in auth.js), never by anything the page sends
 // 500 response for a failed query. `code` is the Postgres error code or the
 // network errno (e.g. ECONNREFUSED, ETIMEDOUT) — meaningless to the dentist,
 // but the page shows it as a "detalle técnico" she can pass on for debugging.
@@ -120,9 +104,10 @@ router.get('/patients/minimal', async (req, res) => {
     const query = `
       SELECT id_pac, nombre, apellidos, celular, telefono, email, color
       FROM pacientes
+      WHERE consultorio_id = $1
       ORDER BY nombre, apellidos
     `;
-    const { rows } = await pool.query(query);
+    const { rows } = await pool.query(query, [req.consultorioId]);
     res.status(200).json(rows);
   } catch (err) {
     console.error('Error fetching minimal patients:', err);
@@ -144,12 +129,12 @@ router.post('/add-patient', async (req, res) => {
         nombre, apellidos, domicilio, zona,
         telefono, celular, profesion,
         fecha_nac, notas_pac, email,
-        cobros_totales, saldo, visitas
+        cobros_totales, saldo, visitas, consultorio_id
       ) VALUES (
         $1, $2, $3, $4,
         $5, $6, $7,
         $8, $9, $10,
-        0, 0, 0
+        0, 0, 0, $11
       )
       RETURNING *
     `;
@@ -164,6 +149,7 @@ router.post('/add-patient', async (req, res) => {
       patient.fecha_nac,
       patient.notas_pac,
       patient.email,
+      req.consultorioId,
     ];
 
     const result = await pool.query(query, values);
@@ -193,7 +179,7 @@ router.put('/patients/:id', async (req, res) => {
         nombre = $1, apellidos = $2, domicilio = $3, zona = $4,
         telefono = $5, celular = $6, profesion = $7,
         fecha_nac = $8, notas_pac = $9, email = $10
-      WHERE id_pac = $11
+      WHERE id_pac = $11 AND consultorio_id = $12
       RETURNING *
     `;
     const values = [
@@ -208,6 +194,7 @@ router.put('/patients/:id', async (req, res) => {
       patient.notas_pac,
       patient.email,
       id,
+      req.consultorioId,
     ];
 
     const result = await pool.query(query, values);
@@ -234,7 +221,10 @@ router.put('/patients/:id/color', async (req, res) => {
     return res.status(400).json({ message: 'El color no es válido.' });
   }
   try {
-    const result = await pool.query('UPDATE pacientes SET color = $1 WHERE id_pac = $2 RETURNING *', [color, id]);
+    const result = await pool.query(
+      'UPDATE pacientes SET color = $1 WHERE id_pac = $2 AND consultorio_id = $3 RETURNING *',
+      [color, id, req.consultorioId]
+    );
     if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Paciente no encontrado.' });
     }
@@ -254,7 +244,10 @@ router.delete('/patients/:id', async (req, res) => {
   }
 
   try {
-    const result = await pool.query('DELETE FROM pacientes WHERE id_pac = $1 RETURNING id_pac', [id]);
+    const result = await pool.query(
+      'DELETE FROM pacientes WHERE id_pac = $1 AND consultorio_id = $2 RETURNING id_pac',
+      [id, req.consultorioId]
+    );
     if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Paciente no encontrado.' });
     }
@@ -271,8 +264,8 @@ router.get('/patients/:id', async (req, res) => {
     return res.status(404).json({ message: 'Paciente no encontrado' });
   }
   try {
-    const query = `SELECT * FROM pacientes WHERE id_pac = $1`;
-    const result = await pool.query(query, [id]);
+    const query = `SELECT * FROM pacientes WHERE id_pac = $1 AND consultorio_id = $2`;
+    const result = await pool.query(query, [id, req.consultorioId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Paciente no encontrado' });
     }
@@ -354,13 +347,13 @@ function cleanCitaInput(body) {
   return { cita };
 }
 
-async function fetchCita(id) {
-  const result = await pool.query(`${CITA_SELECT} WHERE c.id_cita = $1`, [id]);
+async function fetchCita(id, consultorioId) {
+  const result = await pool.query(`${CITA_SELECT} WHERE c.id_cita = $1 AND c.consultorio_id = $2`, [id, consultorioId]);
   return result.rows[0];
 }
 
-// 23503 = foreign key violation: the cita points at a patient or a
-// category that was deleted meanwhile.
+// 23503 = foreign key violation: the patient or category was deleted
+// meanwhile, or isn't in this consultorio
 function sendCitaError(res, err, message) {
   if (err.code === '23503' && err.constraint === 'citas_categoria_fk') {
     return res.status(400).json({ message: 'Esa categoría ya no existe. Elige otra.' });
@@ -385,8 +378,8 @@ router.get('/citas', async (req, res) => {
 
   try {
     const result = await pool.query(
-      `${CITA_SELECT} WHERE c.inicio < $2 AND c.fin > $1 ORDER BY c.inicio, c.fin`,
-      [desde.toISOString(), hasta.toISOString()]
+      `${CITA_SELECT} WHERE c.consultorio_id = $3 AND c.inicio < $2 AND c.fin > $1 ORDER BY c.inicio, c.fin`,
+      [desde.toISOString(), hasta.toISOString(), req.consultorioId]
     );
     res.json(result.rows);
   } catch (err) {
@@ -401,12 +394,12 @@ router.post('/citas', async (req, res) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO citas (id_pac, titulo, categoria, inicio, fin, todo_el_dia, estado, notas)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO citas (id_pac, titulo, categoria, inicio, fin, todo_el_dia, estado, notas, consultorio_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id_cita`,
-      [cita.id_pac, cita.titulo, cita.categoria, cita.inicio, cita.fin, cita.todo_el_dia, cita.estado, cita.notas]
+      [cita.id_pac, cita.titulo, cita.categoria, cita.inicio, cita.fin, cita.todo_el_dia, cita.estado, cita.notas, req.consultorioId]
     );
-    res.status(201).json(await fetchCita(result.rows[0].id_cita));
+    res.status(201).json(await fetchCita(result.rows[0].id_cita, req.consultorioId));
   } catch (err) {
     console.error('Error creating cita:', err);
     sendCitaError(res, err, 'No se pudo guardar la cita.');
@@ -438,9 +431,9 @@ router.post('/citas/serie', async (req, res) => {
     const serieId = serie.rows[0].id;
     for (const c of citas) {
       await client.query(
-        `INSERT INTO citas (id_pac, titulo, categoria, inicio, fin, todo_el_dia, estado, notas, serie_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [c.id_pac, c.titulo, c.categoria, c.inicio, c.fin, c.todo_el_dia, c.estado, c.notas, serieId]
+        `INSERT INTO citas (id_pac, titulo, categoria, inicio, fin, todo_el_dia, estado, notas, serie_id, consultorio_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [c.id_pac, c.titulo, c.categoria, c.inicio, c.fin, c.todo_el_dia, c.estado, c.notas, serieId, req.consultorioId]
       );
     }
     await client.query('COMMIT');
@@ -469,11 +462,15 @@ router.put('/citas/:id', async (req, res) => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const current = await client.query('SELECT inicio, serie_id FROM citas WHERE id_cita = $1 FOR UPDATE', [id]);
+      const current = await client.query(
+        'SELECT inicio, serie_id FROM citas WHERE id_cita = $1 AND consultorio_id = $2 FOR UPDATE',
+        [id, req.consultorioId]
+      );
       if (current.rowCount === 0) {
         await client.query('ROLLBACK');
         return res.status(404).json({ message: 'Cita no encontrada.' });
       }
+      // the select above already proved this cita (and so its series) is ours
       const { inicio: oldInicio, serie_id: serieId } = current.rows[0];
       const shiftMs = new Date(cita.inicio) - oldInicio;
       const durationMs = new Date(cita.fin) - new Date(cita.inicio);
@@ -510,11 +507,11 @@ router.put('/citas/:id', async (req, res) => {
     const result = await pool.query(
       `UPDATE citas SET id_pac = $1, titulo = $2, categoria = $3, inicio = $4, fin = $5,
          todo_el_dia = $6, estado = $7, notas = $8
-       WHERE id_cita = $9`,
-      [cita.id_pac, cita.titulo, cita.categoria, cita.inicio, cita.fin, cita.todo_el_dia, cita.estado, cita.notas, id]
+       WHERE id_cita = $9 AND consultorio_id = $10`,
+      [cita.id_pac, cita.titulo, cita.categoria, cita.inicio, cita.fin, cita.todo_el_dia, cita.estado, cita.notas, id, req.consultorioId]
     );
     if (result.rowCount === 0) return res.status(404).json({ message: 'Cita no encontrada.' });
-    res.json(await fetchCita(id));
+    res.json(await fetchCita(id, req.consultorioId));
   } catch (err) {
     console.error('Error updating cita:', err);
     sendCitaError(res, err, 'No se pudieron guardar los cambios de la cita.');
@@ -529,17 +526,20 @@ router.delete('/citas/:id', async (req, res) => {
     // "Esta y las siguientes": this cita and every later one of its series.
     if (req.query.alcance === 'siguientes') {
       const result = await pool.query(
-        `DELETE FROM citas WHERE id_cita = $1
+        `DELETE FROM citas WHERE consultorio_id = $2 AND (id_cita = $1
            OR (serie_id IS NOT NULL
-               AND serie_id = (SELECT serie_id FROM citas WHERE id_cita = $1)
-               AND inicio > (SELECT inicio FROM citas WHERE id_cita = $1))
+               AND serie_id = (SELECT serie_id FROM citas WHERE id_cita = $1 AND consultorio_id = $2)
+               AND inicio > (SELECT inicio FROM citas WHERE id_cita = $1 AND consultorio_id = $2)))
          RETURNING id_cita`,
-        [id]
+        [id, req.consultorioId]
       );
       if (result.rowCount === 0) return res.status(404).json({ message: 'Cita no encontrada.' });
       return res.json({ ids: result.rows.map((r) => r.id_cita) });
     }
-    const result = await pool.query('DELETE FROM citas WHERE id_cita = $1 RETURNING id_cita', [id]);
+    const result = await pool.query(
+      'DELETE FROM citas WHERE id_cita = $1 AND consultorio_id = $2 RETURNING id_cita',
+      [id, req.consultorioId]
+    );
     if (result.rowCount === 0) return res.status(404).json({ message: 'Cita no encontrada.' });
     res.json({ id_cita: result.rows[0].id_cita, ids: [result.rows[0].id_cita] });
   } catch (err) {
@@ -569,13 +569,15 @@ function cleanCategoriaInput(body) {
 // Each category with how many citas use it (so the page can ask where to
 // move them before deleting).
 const CATEGORIA_SELECT = `
-  SELECT k.*, (SELECT count(*)::int FROM citas c WHERE c.categoria = k.id_categoria) AS citas
+  SELECT k.*, (SELECT count(*)::int FROM citas c WHERE c.categoria = k.id_categoria AND c.consultorio_id = k.consultorio_id) AS citas
   FROM categorias k
 `;
 
 router.get('/categorias', async (req, res) => {
   try {
-    const result = await pool.query(`${CATEGORIA_SELECT} ORDER BY k.orden, k.nombre`);
+    const result = await pool.query(`${CATEGORIA_SELECT} WHERE k.consultorio_id = $1 ORDER BY k.orden, k.nombre`, [
+      req.consultorioId,
+    ]);
     res.json(result.rows);
   } catch (err) {
     console.error('Error fetching categorias:', err);
@@ -590,11 +592,11 @@ router.post('/categorias', async (req, res) => {
     // A short random id; the name can change later without touching citas.
     const id = `cat_${Math.random().toString(36).slice(2, 10)}`;
     await pool.query(
-      `INSERT INTO categorias (id_categoria, nombre, color, con_paciente, orden)
-       VALUES ($1, $2, $3, $4, (SELECT COALESCE(max(orden), 0) + 1 FROM categorias))`,
-      [id, categoria.nombre, categoria.color, categoria.con_paciente]
+      `INSERT INTO categorias (id_categoria, nombre, color, con_paciente, consultorio_id, orden)
+       VALUES ($1, $2, $3, $4, $5, (SELECT COALESCE(max(orden), 0) + 1 FROM categorias WHERE consultorio_id = $5))`,
+      [id, categoria.nombre, categoria.color, categoria.con_paciente, req.consultorioId]
     );
-    const result = await pool.query(`${CATEGORIA_SELECT} WHERE k.id_categoria = $1`, [id]);
+    const result = await pool.query(`${CATEGORIA_SELECT} WHERE k.id_categoria = $1 AND k.consultorio_id = $2`, [id, req.consultorioId]);
     res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error('Error creating categoria:', err);
@@ -612,10 +614,15 @@ router.put('/categorias/orden', async (req, res) => {
   try {
     await client.query('BEGIN');
     for (let i = 0; i < ids.length; i += 1) {
-      await client.query('UPDATE categorias SET orden = $1 WHERE id_categoria = $2', [i + 1, ids[i]]);
+      await client.query(
+        'UPDATE categorias SET orden = $1 WHERE id_categoria = $2 AND consultorio_id = $3',
+        [i + 1, ids[i], req.consultorioId]
+      );
     }
     await client.query('COMMIT');
-    const result = await pool.query(`${CATEGORIA_SELECT} ORDER BY k.orden, k.nombre`);
+    const result = await pool.query(`${CATEGORIA_SELECT} WHERE k.consultorio_id = $1 ORDER BY k.orden, k.nombre`, [
+      req.consultorioId,
+    ]);
     res.json(result.rows);
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -627,10 +634,10 @@ router.put('/categorias/orden', async (req, res) => {
 });
 
 // Counts the categories of one kind, other than `exceptId`.
-async function countOthersOfKind(conPaciente, exceptId) {
+async function countOthersOfKind(conPaciente, exceptId, consultorioId) {
   const r = await pool.query(
-    'SELECT count(*)::int AS n FROM categorias WHERE con_paciente = $1 AND id_categoria <> $2',
-    [conPaciente, exceptId]
+    'SELECT count(*)::int AS n FROM categorias WHERE con_paciente = $1 AND id_categoria <> $2 AND consultorio_id = $3',
+    [conPaciente, exceptId, consultorioId]
   );
   return r.rows[0].n;
 }
@@ -645,17 +652,20 @@ router.put('/categorias/:id', async (req, res) => {
   const { categoria, error } = cleanCategoriaInput(req.body);
   if (error) return res.status(400).json({ message: error });
   try {
-    const current = await pool.query('SELECT con_paciente FROM categorias WHERE id_categoria = $1', [id]);
+    const current = await pool.query(
+      'SELECT con_paciente FROM categorias WHERE id_categoria = $1 AND consultorio_id = $2',
+      [id, req.consultorioId]
+    );
     if (current.rowCount === 0) return res.status(404).json({ message: 'Categoría no encontrada.' });
     const was = current.rows[0].con_paciente;
-    if (was !== categoria.con_paciente && (await countOthersOfKind(was, id)) === 0) {
+    if (was !== categoria.con_paciente && (await countOthersOfKind(was, id, req.consultorioId)) === 0) {
       return res.status(400).json({ message: LAST_OF_KIND(was) });
     }
     await pool.query(
-      'UPDATE categorias SET nombre = $1, color = $2, con_paciente = $3 WHERE id_categoria = $4',
-      [categoria.nombre, categoria.color, categoria.con_paciente, id]
+      'UPDATE categorias SET nombre = $1, color = $2, con_paciente = $3 WHERE id_categoria = $4 AND consultorio_id = $5',
+      [categoria.nombre, categoria.color, categoria.con_paciente, id, req.consultorioId]
     );
-    const result = await pool.query(`${CATEGORIA_SELECT} WHERE k.id_categoria = $1`, [id]);
+    const result = await pool.query(`${CATEGORIA_SELECT} WHERE k.id_categoria = $1 AND k.consultorio_id = $2`, [id, req.consultorioId]);
     res.json(result.rows[0]);
   } catch (err) {
     console.error('Error updating categoria:', err);
@@ -670,16 +680,17 @@ router.delete('/categorias/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
     const current = await client.query(
-      `SELECT con_paciente, (SELECT count(*)::int FROM citas WHERE categoria = $1) AS citas
-       FROM categorias WHERE id_categoria = $1 FOR UPDATE`,
-      [id]
+      `SELECT con_paciente,
+         (SELECT count(*)::int FROM citas WHERE categoria = $1 AND consultorio_id = $2) AS citas
+       FROM categorias WHERE id_categoria = $1 AND consultorio_id = $2 FOR UPDATE`,
+      [id, req.consultorioId]
     );
     if (current.rowCount === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ message: 'Categoría no encontrada.' });
     }
     const { con_paciente: conPaciente, citas } = current.rows[0];
-    if ((await countOthersOfKind(conPaciente, id)) === 0) {
+    if ((await countOthersOfKind(conPaciente, id, req.consultorioId)) === 0) {
       await client.query('ROLLBACK');
       return res.status(400).json({ message: LAST_OF_KIND(conPaciente) });
     }
@@ -688,14 +699,21 @@ router.delete('/categorias/:id', async (req, res) => {
         await client.query('ROLLBACK');
         return res.status(409).json({ message: 'Esta categoría tiene citas. Elige a qué categoría pasarlas.', citas });
       }
-      const target = await client.query('SELECT 1 FROM categorias WHERE id_categoria = $1', [moverA]);
+      const target = await client.query('SELECT 1 FROM categorias WHERE id_categoria = $1 AND consultorio_id = $2', [
+        moverA,
+        req.consultorioId,
+      ]);
       if (target.rowCount === 0) {
         await client.query('ROLLBACK');
         return res.status(400).json({ message: 'La categoría de destino no existe.' });
       }
-      await client.query('UPDATE citas SET categoria = $1 WHERE categoria = $2', [moverA, id]);
+      await client.query('UPDATE citas SET categoria = $1 WHERE categoria = $2 AND consultorio_id = $3', [
+        moverA,
+        id,
+        req.consultorioId,
+      ]);
     }
-    await client.query('DELETE FROM categorias WHERE id_categoria = $1', [id]);
+    await client.query('DELETE FROM categorias WHERE id_categoria = $1 AND consultorio_id = $2', [id, req.consultorioId]);
     await client.query('COMMIT');
     res.json({ id_categoria: id, movidas: citas, mover_a: citas > 0 ? moverA : null });
   } catch (err) {

@@ -12,6 +12,9 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json()); // Parse JSON bodies
 
+// everything below needs a logged in user
+app.use(require('./auth'));
+
 // Routes
 const dataRoutes = require('./routes/dataRoutes');
 app.use('/', dataRoutes);

@@ -12,6 +12,7 @@ import { FaNotesMedical } from 'react-icons/fa';
 import { LuCalendarDays, LuCalendarClock, LuArrowRightToLine, LuArrowLeftToLine } from 'react-icons/lu';
 import './SideBar.css';
 import logo from '../../assets/dentist-logo-inv.png';
+import { API_URL, requestJson } from '../../api';
 import { EMPTY_FICHA_SESSION, isFichaDirty } from './ClinicalHistory/fichaSession';
 
 // Keeps the cache in the same name order the backend returns it in, so
@@ -53,9 +54,7 @@ function SideBar() {
   const loadPatientCache = useCallback(async () => {
     setPatientCacheStatus('loading');
     try {
-      const res = await fetch('http://localhost:5000/patients/minimal');
-      if (!res.ok) throw new Error(`Failed to fetch patient cache (HTTP ${res.status})`);
-      const data = await res.json();
+      const data = await requestJson(`${API_URL}/patients/minimal`);
       setPatientCache(data);
       setPatientCacheStatus('ready');
     } catch (error) {

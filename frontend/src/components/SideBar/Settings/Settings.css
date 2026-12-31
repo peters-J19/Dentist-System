@@ -1,3 +1,55 @@
 .Settings {
-    padding: 20px;
-  }
+  min-height: 100%;
+  padding: 24px;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1f2a26;
+}
+
+.Settings h1 {
+  margin-bottom: 16px;
+  font-size: 1.6rem;
+}
+
+.settings-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 560px;
+  padding: 18px 20px;
+  border: 1px solid #ddebe5;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 12px 26px -18px rgba(16, 40, 32, 0.4);
+}
+
+.settings-card h2 {
+  font-size: 1.1rem;
+}
+
+.settings-card p {
+  color: #5f7d72;
+  overflow-wrap: anywhere;
+}
+
+.settings-card button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid #cfe0d9;
+  border-radius: 12px;
+  background: white;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1f5f48;
+  cursor: pointer;
+}
+
+.settings-card button:hover {
+  border-color: #3aa585;
+  background: #ecf7f2;
+}
