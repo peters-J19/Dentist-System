@@ -1,0 +1,43 @@
+[build]
+  command = "npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend"
+  publish = "frontend/build"
+  functions = "backend/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "nft"
+
+[functions.keepalive]
+  schedule = "0 9 * * *"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+  # stops a runaway loop or a stranger from burning the monthly credits
+  [redirects.rate_limit]
+    window_limit = 200
+    window_size = 60
+    aggregate_by = ["ip", "domain"]
+
+# react router handles every other address
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# file names change on every build, so browsers can keep these for good
+[[headers]]
+  for = "/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# private app, keep it out of search engines
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"

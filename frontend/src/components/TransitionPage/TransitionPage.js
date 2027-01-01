@@ -3,8 +3,8 @@
 // moves), ending with a callback so the caller can navigate away.
 import React, { useEffect, useState } from 'react';
 import './TransitionPage.css';
-import toothLogo from '../../assets/dentist-logo-inv-blck.png'; 
-import lettersImage from '../../assets/letters-img-inv-blck.png';
+import toothLogo from '../../assets/dentist-logo-inv-blck.webp'; 
+import lettersImage from '../../assets/letters-img-inv-blck.webp';
 
 function TransitionPage({ onAnimationEnd }) {
   const [showLetters, setShowLetters] = useState(false);

@@ -11,7 +11,7 @@ import { AiOutlineSetting } from 'react-icons/ai';
 import { FaNotesMedical } from 'react-icons/fa';
 import { LuCalendarDays, LuCalendarClock, LuArrowRightToLine, LuArrowLeftToLine } from 'react-icons/lu';
 import './SideBar.css';
-import logo from '../../assets/dentist-logo-inv.png';
+import logo from '../../assets/dentist-logo-inv.webp';
 import { API_URL, requestJson } from '../../api';
 import { EMPTY_FICHA_SESSION, isFichaDirty } from './ClinicalHistory/fichaSession';
 

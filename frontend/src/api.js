@@ -4,7 +4,7 @@
 // detail for server/connection failures.
 import { supabase } from './supabaseClient';
 
-export const API_URL = 'http://localhost:5000';
+export const API_URL = process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5000/api';
 
 const REQUEST_TIMEOUT_MS = 20000;
 
@@ -16,7 +16,7 @@ const REQUEST_TIMEOUT_MS = 20000;
 // Requests that hang are aborted after REQUEST_TIMEOUT_MS.
 export async function requestJson(url, options = {}) {
   const method = options.method || 'GET';
-  const path = new URL(url).pathname;
+  const path = new URL(url, window.location.origin).pathname;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 

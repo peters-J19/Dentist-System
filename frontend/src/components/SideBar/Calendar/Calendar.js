@@ -38,13 +38,16 @@ import {
   startOfWeek,
   withDates,
 } from './calendarUtils';
-import toothLogo from '../../../assets/dentist-logo-inv-blck.png';
-import lettersImage from '../../../assets/letters-img-inv-blck.png';
+import toothLogo from '../../../assets/dentist-logo-inv-blck.webp';
+import lettersImage from '../../../assets/letters-img-inv-blck.webp';
 import './Calendar.css';
 
 const AGENDA_DAYS = 14;
 const HIDDEN_KEY = 'calendar.hiddenCategories';
 const CANCELLED_KEY = 'calendar.showCancelled';
+
+// categories rarely change, so they're asked for once per page load
+let categoriesLoaded = false;
 
 function readStored(key, fallback) {
   try {
@@ -123,6 +126,8 @@ const Calendar = () => {
   }, [panelOpen]);
 
   const [citas, setCitas] = useState([]);
+  // the last loaded citas that included today, for the "Hoy" card
+  const [todayRows, setTodayRows] = useState(null);
   const [status, setStatus] = useState('loading');
   // The window the current citas were loaded for; days outside it are still
   // "pending" while a new window loads, so the views can show placeholders.
@@ -135,10 +140,12 @@ const Calendar = () => {
   const [categories, setCategoriesState] = useState(() => CATEGORIES.slice());
   const [showCategories, setShowCategories] = useState(false);
   const applyCategories = (rows) => {
+    categoriesLoaded = true;
     setCategories(rows);
     setCategoriesState(CATEGORIES.slice());
   };
   useEffect(() => {
+    if (categoriesLoaded) return;
     requestJson(`${API_URL}/categorias`)
       .then(applyCategories)
       .catch(() => {
@@ -282,12 +289,19 @@ const Calendar = () => {
     setPopover({ cita, rect });
   }, []);
 
+  // the "Hoy" card keeps its own list while another month is on screen, so
+  // every change goes to both
+  const changeCitas = (change) => {
+    setCitas(change);
+    setTodayRows((prev) => prev && change(prev));
+  };
+
   // Puts saved citas (one row or a list) into the loaded list, replacing
   // any with the same id. Returns them with Date fields.
   const upsert = (saved) => {
     const list = (Array.isArray(saved) ? saved : [saved]).map(withDates);
     const ids = new Set(list.map((c) => c.id_cita));
-    setCitas((prev) =>
+    changeCitas((prev) =>
       [...prev.filter((c) => !ids.has(c.id_cita)), ...list].sort((a, b) => a.start - b.start || a.end - b.end)
     );
     return list;
@@ -295,7 +309,7 @@ const Calendar = () => {
 
   const removeIds = (ids) => {
     const gone = new Set(ids);
-    setCitas((prev) => prev.filter((c) => !gone.has(c.id_cita)));
+    changeCitas((prev) => prev.filter((c) => !gone.has(c.id_cita)));
   };
 
   const showError = (title, err) =>
@@ -377,13 +391,13 @@ const Calendar = () => {
       onConfirm: async () => {
         try {
           await requestJson(`${API_URL}/citas/${cita.id_cita}`, { method: 'DELETE' });
-          setCitas((prev) => prev.filter((c) => c.id_cita !== cita.id_cita));
+          removeIds([cita.id_cita]);
           setDialog(null);
           setEditor(null);
           showToast(cita.id_pac ? 'Cita eliminada' : 'Evento eliminado');
         } catch (err) {
           if (err.status === 404) {
-            setCitas((prev) => prev.filter((c) => c.id_cita !== cita.id_cita));
+            removeIds([cita.id_cita]);
             setEditor(null);
           }
           showError('No se pudo eliminar', err);
@@ -436,21 +450,11 @@ const Calendar = () => {
   };
 
   // ---- Side panel data ----
-  // Today's citas are fetched on their own, so the "Hoy" card stays right
-  // whichever month or week is on screen (the loaded window may not include
-  // today). Refetched whenever the loaded citas change (any save, delete or
-  // move) and when the day changes at midnight.
-  const [todayRows, setTodayRows] = useState(null);
-  const todayKey = dayKey(now);
+  // no request of its own: reuses the loaded citas whenever they include today
   useEffect(() => {
-    const from = startOfDay(new Date());
-    const to = addDays(from, 1);
-    requestJson(`${API_URL}/citas?desde=${encodeURIComponent(from.toISOString())}&hasta=${encodeURIComponent(to.toISOString())}`)
-      .then((rows) => setTodayRows(rows.map(withDates)))
-      .catch(() => {
-        // Keeps the last known list; the calendar shows its own load error.
-      });
-  }, [citas, todayKey]);
+    const today = startOfDay(new Date());
+    if (loadedRange && today >= loadedRange.from && today < loadedRange.to) setTodayRows(citas);
+  }, [citas, loadedRange]);
 
   const todayCitas = useMemo(
     () =>
